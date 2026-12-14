@@ -189,6 +189,14 @@ rl:
     # the threshold. Defaults are round numbers, not fit to the sweep.
     storage_trigger_threshold_low: 0.10   # P5-2: 0.05 hysteresis gap below engage
     min_dwell_decisions: 3
+  # v3 C3: Certified Action Set (src/cas.py). The policy's logits are masked to
+  # {phi : P(phi) >= P* - gamma*[P*]^+ - C} within the g_min mask. gamma=C=0 is
+  # greedy HAP up to tie-breaking. PROVISIONAL, not tuned: the operating point
+  # is chosen in E5 on validation seeds only (plan Sec. risk register).
+  cas:
+    gamma: 0.2
+    C: 0.0
+    storage_aware: true   # C4: storage-aware pressure inside the CAS
 
 # --- RL baselines (Phase 5, PAPER_CHANGELOG P5-1) ----------------------------
 # One sub-block per baseline: its own `net` (fed into the SAME HAPLightPolicy

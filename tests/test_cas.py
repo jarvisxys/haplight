@@ -1,0 +1,163 @@
+"""
+Certified Action Set tests (v3 plan C3, Sec. "Immediate next steps" item 6):
+argmax in CAS; CAS(0,0) equals greedy up to tie-breaking; mask never empty;
+plus nesting in (gamma, C) and agreement with GreedyHAP on a real episode.
+
+Run:  pytest tests/test_cas.py -v
+"""
+import copy
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from src.cas import CertifiedActionSet, certified_mask
+
+ROOT = Path(__file__).resolve().parents[1]
+NET_DIR = ROOT / "nets" / "arterial5"
+CFG_PATH = ROOT / "configs" / "default.yaml"
+
+GRID = [(0.0, 0.0), (0.1, 0.0), (0.3, 0.0), (0.0, 5.0), (0.2, 5.0), (0.5, 50.0), (0.9, 500.0)]
+
+
+# -- pure function ------------------------------------------------------------
+
+def test_hand_worked_example():
+    p = [10.0, 8.0, 9.5, -3.0]
+    allowed = [True, True, True, True]
+    # threshold = 10 - 0.1*10 - 0 = 9
+    assert certified_mask(p, allowed, 0.1, 0.0).tolist() == [True, False, True, False]
+    # threshold = 10 - 0.1*10 - 1.5 = 7.5
+    assert certified_mask(p, allowed, 0.1, 1.5).tolist() == [True, True, True, False]
+    # gamma=C=0: only the argmax
+    assert certified_mask(p, allowed, 0.0, 0.0).tolist() == [True, False, False, False]
+
+
+def test_positive_part_when_max_pressure_is_negative():
+    """gamma only scales [P*]^+, so with P* <= 0 the set is governed by C alone."""
+    p = [-2.0, -2.5, -10.0]
+    allowed = [True, True, True]
+    assert certified_mask(p, allowed, 0.9, 0.0).tolist() == [True, False, False]
+    assert certified_mask(p, allowed, 0.9, 0.5).tolist() == [True, True, False]
+
+
+def test_max_taken_over_allowed_phases_only():
+    """A disallowed phase with the highest pressure neither enters the set
+    nor raises the bar for the allowed ones (P* is over M_i)."""
+    p = [100.0, 5.0, 4.0]
+    allowed = [False, True, True]
+    assert certified_mask(p, allowed, 0.0, 0.0).tolist() == [False, True, False]
+    assert certified_mask(p, allowed, 0.3, 0.0).tolist() == [False, True, True]
+
+
+def test_ties_all_kept_at_zero_slack():
+    assert certified_mask([3.0, 3.0, 1.0], [True] * 3, 0.0, 0.0).tolist() == [True, True, False]
+
+
+@pytest.mark.parametrize("bad", [(-0.1, 0.0), (1.0, 0.0), (0.5, -1.0)])
+def test_rejects_invalid_slack(bad):
+    with pytest.raises(ValueError):
+        certified_mask([1.0], [True], *bad)
+
+
+def test_rejects_empty_allowed_set_and_bad_shapes():
+    with pytest.raises(ValueError):
+        certified_mask([1.0, 2.0], [False, False], 0.1, 0.0)
+    with pytest.raises(ValueError):
+        certified_mask([1.0, 2.0], [True], 0.1, 0.0)
+
+
+def test_random_properties():
+    """For random pressures and masks: non-empty, subset of the allowed set,
+    contains the argmax, equals the argmax set at zero slack, and is nested
+    (monotone non-decreasing) in gamma and in C."""
+    rng = np.random.default_rng(0)
+    for _ in range(2000):
+        n = int(rng.integers(1, 9))
+        p = rng.normal(0.0, 50.0, n) * rng.choice([1e-3, 1.0, 1e3])
+        allowed = rng.random(n) < 0.7
+        allowed[rng.integers(n)] = True
+        p_star = p[allowed].max()
+        argmax = allowed & (p == p_star)
+        prev = None
+        for gamma, C in GRID:
+            m = certified_mask(p, allowed, gamma, C)
+            assert m.any()
+            assert not (m & ~allowed).any()
+            assert (m | ~argmax).all(), "argmax missing from CAS"
+            if gamma == 0.0 and C == 0.0:
+                assert (m == argmax).all()
+            if prev is not None and gamma >= prev[0] and C >= prev[1]:
+                assert (m | ~prev[2]).all(), "CAS not nested in (gamma, C)"
+            prev = (gamma, C, m)
+
+
+# -- on a real episode --------------------------------------------------------
+
+@pytest.mark.skipif(not NET_DIR.exists(), reason="run scripts/build_nets.py first")
+@pytest.mark.parametrize("storage_aware", [False, True])
+def test_cas_on_episode_contains_greedy(storage_aware):
+    """S1, eta=0.6, 600 s, actions drawn uniformly from CAS(0.3, 0) so the
+    states are not only those greedy control visits. At every decision and
+    intersection: the GreedyHAP action (same storage-awareness) is in every
+    CAS on the grid; CAS(0,0) is the set of greedy-equivalent phases; every
+    mask is a non-empty subset of the env mask; sets are nested."""
+    from src.controllers import GreedyHAP
+    from src.env import HAPLightEnv
+    from src.hap import Fleet
+
+    cfg = copy.deepcopy(yaml.safe_load(CFG_PATH.read_text()))
+    cfg["demand"]["episode_length_s"] = 600.0
+    fleet = Fleet.from_config(cfg)
+    env = HAPLightEnv(str(NET_DIR), cfg, fleet, seed=3, eta=0.6, estimator="area")
+    rng = np.random.default_rng(3)
+    try:
+        obs = env.reset()
+        info = env.info
+        greedy = GreedyHAP(env, storage_aware=storage_aware)
+        cas = {g: CertifiedActionSet(env, *g, storage_aware=storage_aware) for g in GRID}
+        driver = CertifiedActionSet(env, 0.3, 0.0, storage_aware=storage_aware)
+        n_checks = n_larger = 0
+        truncated = False
+        while not truncated:
+            g_act = greedy.act(obs, info)
+            masks = {g: c.masks(info) for g, c in cas.items()}
+            for i in env.intersections:
+                env_mask = info["action_masks"][i]
+                prev = None
+                for g in GRID:
+                    m = masks[g][i]
+                    assert m.any()
+                    assert not (m & ~env_mask).any()
+                    assert m[g_act[i]], f"greedy action not in CAS{g} at {i}"
+                    if prev is not None:
+                        assert (m | ~prev).all()
+                    prev = m
+                n_checks += 1
+                n_larger += int(masks[(0.3, 0.0)][i].sum() > 1)
+            drive = driver.masks(info)
+            actions = {i: int(rng.choice(np.flatnonzero(drive[i]))) for i in env.intersections}
+            obs, _, truncated, info = env.step(actions)
+    finally:
+        env.close()
+    assert n_checks > 0
+    # The test is only informative if the CAS sometimes offers a real choice.
+    assert n_larger > 0, "CAS(0.3, 0) never contained more than one phase"
+
+
+def test_from_config_reads_rl_cas_block():
+    cfg = yaml.safe_load(CFG_PATH.read_text())
+
+    class _Env:
+        intersections = ()
+
+    env = _Env()
+    env.cfg = cfg
+    c = CertifiedActionSet.from_config(env, cfg)
+    assert c.gamma == cfg["rl"]["cas"]["gamma"]
+    assert c.C == cfg["rl"]["cas"]["C"]
+    assert c.storage_aware == cfg["rl"]["cas"]["storage_aware"]

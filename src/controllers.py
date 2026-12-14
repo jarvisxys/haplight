@@ -350,6 +350,32 @@ class AdvancedMP(Controller):
 # ---------------------------------------------------------------------------
 
 
+def hap_pressure_inputs(
+    env, info, i: str, storage_aware: bool, theta: float,
+) -> tuple[dict[str, float], dict[str, float]]:
+    """(w, mu_i) for intersection i from the SENSED channel: the movement
+    weights and the (optionally storage-aware) service rates that
+    `phase_pressure`/`greedy_phase` consume. Shared by GreedyHAP and the
+    Certified Action Set (src.cas) so both rank phases with bit-identical
+    pressures. See GreedyHAP's docstring for the storage-aware signal."""
+    w = {}
+    headroom = {}
+    for mv in env.movements[i]:
+        x_up = info["x_hat"][i][mv]
+        x_down = x_up - info["w_hat"][i][mv]  # w = x - x_down (agg form)
+        w[mv] = movement_weight(x_up, {"agg": x_down}, {"agg": 1.0})
+        if storage_aware:
+            out_edge = mv.split("->")[1]
+            downstream = [
+                (info["x_hat"][j][mv2], env.storage[j].get(mv2, 0.0))
+                for j, mv2 in env.downstream_by_edge.get(out_edge, [])
+            ]
+            worst_occ = worst_downstream_occupancy(downstream)
+            headroom[mv] = max(0.0, 1.0 - worst_occ)
+    mu_i = storage_aware_mu(env.mu[i], headroom, theta) if storage_aware else env.mu[i]
+    return w, mu_i
+
+
 class GreedyHAP(Controller):
     """Layer 1 of the paper. Calls hap.greedy_phase directly -- no
     reimplementation of the argmax -- on whichever sensed channel env.py
@@ -382,21 +408,7 @@ class GreedyHAP(Controller):
     def act(self, obs, info) -> Dict[str, int]:
         actions = {}
         for i in self.env.intersections:
-            w = {}
-            headroom = {}
-            for mv in self.env.movements[i]:
-                x_up = info["x_hat"][i][mv]
-                x_down = x_up - info["w_hat"][i][mv]  # w = x - x_down (agg form)
-                w[mv] = movement_weight(x_up, {"agg": x_down}, {"agg": 1.0})
-                if self.storage_aware:
-                    out_edge = mv.split("->")[1]
-                    downstream = [
-                        (info["x_hat"][j][mv2], self.env.storage[j].get(mv2, 0.0))
-                        for j, mv2 in self.env.downstream_by_edge.get(out_edge, [])
-                    ]
-                    worst_occ = worst_downstream_occupancy(downstream)
-                    headroom[mv] = max(0.0, 1.0 - worst_occ)
-            mu_i = storage_aware_mu(self.env.mu[i], headroom, self.theta) if self.storage_aware else self.env.mu[i]
+            w, mu_i = hap_pressure_inputs(self.env, info, i, self.storage_aware, self.theta)
             phases = {str(p): movs for p, movs in enumerate(self.env.phases[i])}
             mask = info["action_masks"][i]
             allowed = {k: v for k, v in phases.items() if mask[int(k)]}
