@@ -182,6 +182,7 @@ def test_training_worker_with_cas():
     out = {}
     for gamma in (0.0, 0.5):
         cfg["rl"]["cas"]["gamma"] = gamma
+        cfg["rl"]["cas"]["C"] = 0.0
         torch.manual_seed(0)
         r = run_episode_worker(state, cfg, str(NET_DIR), float("nan"), 0, 0, 0, 0.3, False, "cas")
         steps = [s for t in r["trajectories"].values() for s in t.steps]

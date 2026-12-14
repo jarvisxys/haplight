@@ -38,11 +38,11 @@ from typing import Dict, List, Optional
 import numpy as np
 import psutil
 import torch
-import yaml
 from scipy import stats as sstats
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src.cas import CertifiedActionSet
+from src.config import load_config, provenance
 from src.controllers import GreedyHAP  # noqa: E402
 from src.env import HAPLightEnv  # noqa: E402
 from src.hap import Fleet  # noqa: E402
@@ -439,6 +439,19 @@ def reward_queue_correlation(cfg: dict, net_dir: str, fleet: Fleet, seed: int = 
         env.close()
 
 
+def _revision() -> str:
+    """Git commit, or the REVISION file scripts/server/push_code.sh writes."""
+    import subprocess
+
+    root = Path(__file__).resolve().parents[1]
+    sha = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True,
+                         check=False).stdout.strip()
+    if sha:
+        return sha
+    rev = root / "REVISION"
+    return rev.read_text().strip() if rev.exists() else "unknown"
+
+
 def _cpu_state_dict(policy: HAPLightPolicy) -> dict:
     return {k: v.detach().cpu().clone() for k, v in policy.state_dict().items()}
 
@@ -446,6 +459,8 @@ def _cpu_state_dict(policy: HAPLightPolicy) -> dict:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", default="configs/default.yaml")
+    ap.add_argument("--override", action="append", default=[], metavar="YAML",
+                     help="experiment overlay deep-merged over --config (repeatable, in order)")
     ap.add_argument("--scenario", choices=["s1", "s2"], default="s1")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--iterations", type=int, default=None)
@@ -472,7 +487,7 @@ def main() -> int:
                           "per-iteration)")
     args = ap.parse_args()
 
-    cfg = yaml.safe_load(Path(args.config).read_text())
+    cfg = load_config(args.config, args.override)
     scenario_key = {"s1": "s1_arterial", "s2": "s2_grid"}[args.scenario]
     net_name = SCENARIO_NET[scenario_key]
     net_dir = Path("nets") / net_name
@@ -546,6 +561,8 @@ def main() -> int:
         "scenario": scenario_key, "net_dir": str(net_dir), "seed": args.seed,
         "a_bar_per_movement_path": str(a_bar_path),
         "a_bar_per_movement_mtime": a_bar_path.stat().st_mtime,
+        **provenance(args.config, args.override),
+        "revision": _revision(),
         "action_set": args.action_set,
         "cas": cfg["rl"]["cas"] if args.action_set == "cas" else None,
         "safety_filter_B": B,

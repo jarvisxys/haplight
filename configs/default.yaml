@@ -193,9 +193,12 @@ rl:
   # {phi : P(phi) >= P* - gamma*[P*]^+ - C} within the g_min mask. gamma=C=0 is
   # greedy HAP up to tie-breaking. PROVISIONAL, not tuned: the operating point
   # is chosen in E5 on validation seeds only (plan Sec. risk register).
+  # docs/decisions/0001: gamma is inert on S1/S2 (two phases; the runner-up's
+  # pressure is <= 0 in 77-95 % of cases), so gamma=0 and C is the slack.
+  # C=25 is about the S1 median positive P* (pressure units; S2's is 14.5).
   cas:
-    gamma: 0.2
-    C: 0.0
+    gamma: 0.0
+    C: 25.0
     storage_aware: true   # C4: storage-aware pressure inside the CAS
 
 # --- RL baselines (Phase 5, PAPER_CHANGELOG P5-1) ----------------------------

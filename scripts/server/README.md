@@ -8,7 +8,7 @@ The server address goes in `scripts/server/remote.local` as `REMOTE=user@host`
 |---|---|
 | `setup.sh` | Creates `/scratch/user6/haplight`, installs uv there, copies the code (`push_code.sh`) and runs `uv sync`. |
 | `push_code.sh` | Copies the committed `HEAD` (git archive) to the server and records the commit in `REVISION`. |
-| `run.sh NAME CMD...` | Starts `CMD` in the repo inside a detached `screen` session `haplight_NAME`, logging to `runs/NAME.log`. |
+| `run.sh NAME CMD...` | Starts `CMD` (at `nice -n 10`, the server is shared) in the repo inside a detached `screen` session `haplight_NAME`, logging to `runs/NAME.log`. |
 | `pull.sh PATH` | Copies `runs/PATH` from the server to `D:\haplight-data\runs\server\PATH`. |
 | `cleanup.sh` | Stops every `haplight_*` screen session and deletes `/scratch/user6/haplight`. Pull results first. |
 

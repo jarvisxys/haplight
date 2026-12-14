@@ -36,11 +36,12 @@ from typing import Dict, List
 
 import numpy as np
 import torch
-import yaml
 from scipy import stats as sstats
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src import metrics  # noqa: E402
+from src.cas import CertifiedActionSet
+from src.config import load_config, provenance
 from src.controllers import Controller, FixedTime, GreedyHAP, MaxPressure  # noqa: E402
 from src.env import HAPLightEnv  # noqa: E402
 from src.hap import Fleet  # noqa: E402
@@ -140,8 +141,15 @@ class HAPLightRLController(Controller):
         self, env, policy: HAPLightPolicy, B: float, storage_aware: bool = False,
         fallback_storage_aware: bool = False, hysteresis: bool = False,
         storage_threshold: float | None = None, storage_threshold_low: float | None = None,
-        min_dwell: int = 3, use_filter: bool = True,
+        min_dwell: int = 3, use_filter: bool = True, use_cas: bool = False,
     ):
+        # use_cas=True (v3 C3): the policy's logits are masked to the Certified
+        # Action Set (rl.cas in the config), exactly as in training with
+        # --action-set cas; nothing is overridden, so use_filter must be False.
+        if use_cas and use_filter:
+            raise ValueError("CAS and the safety filter are alternatives; use one")
+        self.use_cas = use_cas
+        self.cas = None
         self.env = env
         self.policy = policy
         self.B = B
@@ -170,12 +178,14 @@ class HAPLightRLController(Controller):
             hysteresis=self.hysteresis, storage_threshold_low=self.storage_threshold_low,
             min_dwell=self.min_dwell,
         ) if self.use_filter else None
+        self.cas = CertifiedActionSet.from_config(self.env, self.env.cfg) if self.use_cas else None
         self.phase_idx = {i: movement_index_phases(self.env.movements[i], self.env.phases[i]) for i in self.env.intersections}
 
     def act(self, obs, info) -> Dict[str, int]:
         proposed = {}
+        masks = self.cas.masks(info) if self.cas is not None else info["action_masks"]
         for i in self.env.intersections:
-            a, _, _ = select_action(self.policy, obs[i], self.phase_idx[i], info["action_masks"][i], deterministic=True)
+            a, _, _ = select_action(self.policy, obs[i], self.phase_idx[i], masks[i], deterministic=True)
             proposed[i] = a
         if not self.use_filter:
             self._last_activation = 0.0
@@ -212,12 +222,18 @@ def run_episode(
             controller = MaxPressure(env)
         elif controller_name == "GreedyHAP":
             controller = GreedyHAP(env)
+        elif controller_name == "GreedyHAP-SA":
+            # Storage-aware greedy HAP with the CAS's theta: what a
+            # CAS(gamma=0, C=0) policy reduces to, i.e. the CAS anchor.
+            controller = GreedyHAP(env, storage_aware=True)
         elif controller_name in ("HAPLight-RL", "HAPLight-RL (unfiltered)"):
             policy = HAPLightPolicy(cfg)
             policy.load_state_dict(policy_state_dict)
             policy.eval()
             kwargs = dict(filter_kwargs or {})
-            kwargs["use_filter"] = controller_name == "HAPLight-RL"
+            action_set = kwargs.pop("action_set", "filter")
+            kwargs["use_filter"] = controller_name == "HAPLight-RL" and action_set == "filter"
+            kwargs["use_cas"] = action_set == "cas"
             controller = HAPLightRLController(env, policy, B, **kwargs)
         elif baseline_key is not None:
             from src.rl_baselines import BaselineRLController, make_policy  # noqa: E402
@@ -254,6 +270,12 @@ def run_episode(
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", default="configs/default.yaml")
+    ap.add_argument("--override", action="append", default=[], metavar="YAML",
+                     help="experiment overlay deep-merged over --config (repeatable, in order)")
+    ap.add_argument("--action-set", choices=["filter", "cas", "none"], default="filter",
+                     help="how the trained policy is constrained, matching scripts/train.py: filter "
+                          "(default, v2 behaviour), cas (Certified Action Set, adds GreedyHAP-SA, "
+                          "its gamma=C=0 anchor), none (g_min mask only)")
     ap.add_argument("--scenario", choices=["s1", "s2"], default="s1")
     ap.add_argument("--checkpoint", required=True)
     ap.add_argument("--seeds", type=int, nargs="+", default=list(range(10)),
@@ -277,7 +299,7 @@ def main() -> int:
                           "(keys: " + ", ".join(sorted(BASELINE_DISPLAY.values())) + ")")
     args = ap.parse_args()
 
-    cfg = yaml.safe_load(Path(args.config).read_text())
+    cfg = load_config(args.config, args.override)
     net_dir = Path("nets") / SCENARIO_NET[args.scenario]
     fleet = Fleet.from_config(cfg)
     n_workers = args.n_workers or max(1, (os.cpu_count() or 2) - 1)
@@ -289,8 +311,12 @@ def main() -> int:
     state_dict = {k: v.detach().cpu().clone() for k, v in policy.state_dict().items()}
     print(f"Loaded {args.checkpoint} (iteration {ckpt['iteration']})")
 
-    B = calibrate_threshold(str(net_dir), cfg, fleet, seed=0)
-    print(f"Safety filter B = {B:.3f}")
+    if args.action_set == "filter":
+        B = calibrate_threshold(str(net_dir), cfg, fleet, seed=0)
+        print(f"Safety filter B = {B:.3f}")
+    else:
+        B = float("nan")
+        print(f"Action set: {args.action_set}" + (f" ({cfg['rl']['cas']})" if args.action_set == "cas" else ""))
 
     filter_kwargs = {
         "storage_aware": args.storage_triggered_filter or args.production_filter,
@@ -299,13 +325,21 @@ def main() -> int:
         "storage_threshold": 0.80 if args.production_filter else None,
         "storage_threshold_low": 0.70 if args.production_filter else None,
         "min_dwell": 3,
+        "action_set": args.action_set,
     }
 
     # Phase 5 baselines (PAPER_CHANGELOG P5-1): each contributes one extra
     # controller column, loaded from its own trained checkpoint.
     key_to_display = {v: k for k, v in BASELINE_DISPLAY.items()}
     baseline_states: Dict[str, dict] = {}
-    controller_names = list(CONTROLLER_NAMES)
+    if args.action_set == "filter":
+        controller_names = list(CONTROLLER_NAMES)
+    else:
+        # One policy entry (nothing to "unfilter"); with CAS also its anchor.
+        controller_names = ["FixedTime", "MaxPressure", "GreedyHAP"]
+        if args.action_set == "cas":
+            controller_names.append("GreedyHAP-SA")
+        controller_names.append("HAPLight-RL")
     for spec in args.baseline_checkpoint:
         if "=" not in spec:
             raise SystemExit(f"--baseline-checkpoint expects KEY=PATH, got {spec!r}")
@@ -441,7 +475,8 @@ def main() -> int:
     out_path = Path(args.out) if args.out else Path(args.checkpoint).parent / "evaluation.json"
     payload = {
         "checkpoint": args.checkpoint, "iteration": ckpt["iteration"], "seeds": args.seeds,
-        "etas": args.etas, "B": B,
+        "etas": args.etas, "B": B, "action_set": args.action_set,
+        **provenance(args.config, args.override),
         "controllers": controller_names,
         "raw": {str(eta): {name: results[eta][name] for name in controller_names} for eta in args.etas},
         "median": {str(eta): median_summary[eta] for eta in args.etas},
