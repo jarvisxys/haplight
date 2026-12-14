@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-15
+Last updated: 2026-12-15 (unattended night session)
 
 ## Where things stand
 - v3 plan approved: `docs/plan/HAPLight_v3_Research_Plan.pdf`.
@@ -108,16 +108,43 @@ Last updated: 2026-12-15
   theorem checker).
 
 ## College server (2026-12-15, plan step 3)
-- Access is already set up from the geoinfer-airgap project: SSH from WSL (Ubuntu-24.04)
-  with the WSL key; the address is in `~/geoinfer-airgap/scripts/server/remote.local`
-  (not committed anywhere public). Non-interactive login works (BatchMode).
-- Ubuntu 24.04, 96 cores, 503 GB RAM, Python 3.12.3, `screen` (no tmux, sudo, docker or
-  conda), SLURM partition down, internet available, `/scratch/user6` writable (3.6 TB free),
-  home 87 % full so data must go to `/scratch/user6`.
-- Shared machine: 25 users logged in, load average about 8 on 2026-12-15; both GPUs were in
-  use (GPU 1 at 100 %, 96 GB used; GPU 0 19 GB used). uv is not on PATH yet.
-- Open for the author: how many cores HAPLight may take on a shared machine (SUMO is
-  CPU-bound); whether to install uv under `/scratch/user6`.
+- SSH from WSL (Ubuntu-24.04) with the WSL key; runbook `scripts/server/` (setup, push_code,
+  run, pull, cleanup), address in the gitignored `scripts/server/remote.local` (the GitHub repo
+  is public). Run the scripts from Windows as
+  `MSYS_NO_PATHCONV=1 wsl -d Ubuntu-24.04 -- bash /mnt/c/...script.sh` (never pass `$VAR`
+  inline through wsl.exe).
+- Ubuntu 24.04, 96 cores, 503 GB RAM, `screen` only, SLURM down, internet available, shared
+  by about 25 users. Everything HAPLight writes is under `/scratch/user6/haplight` (uv, Python
+  3.12, caches, code, runs); jobs run at `nice -n 10`. `/scratch/user6/carla` is not ours.
+- **Author's condition: the cores may be used, but everything must be deleted from the server
+  when the work is finished** (`pull.sh`, then `cleanup.sh`).
+- Server test suite at `7c65aae`: 101 passed, 1 skipped (same as the laptop).
+
+## CAS findings and pilot (2026-12-15, unattended session)
+- Decision 0001 (`docs/decisions/0001-cas-slack-and-storage-theta.md`), from diagnostic D01
+  (`scripts/cas_set_size.py`, 80 server episodes, seeds 5000-5009): S1/S2 intersections have two
+  free phases; the runner-up's pressure is <= 0 in 77-95 % of decisions with P* > 0, so gamma
+  is inert and C is the CAS slack. `rl.cas` defaults are now gamma 0, C 25 (provisional).
+  Storage-aware pressure never engages with theta 0.15 (occupancy <= 0.50), so it equals plain
+  HAP on S1/S2 until E0 revisits theta.
+- `scripts/train.py --action-set {filter,cas,none}` and `scripts/evaluate_policy.py
+  --action-set ...` (adds GreedyHAP-SA for CAS); experiment overlays via `--override YAML`
+  (`src/config.py`), recorded with hashes in metadata.
+- P01 pilot pre-registered (`experiments/P01_cas_pilot/prereg.md`, tag `prereg-P01`; analysis
+  script committed before results): S1, seeds 0-2, 40 iterations, arms CAS C=6, CAS C=25,
+  unconstrained; evaluation on validation seeds 100-119. Running on the server since
+  2026-12-15 03:00 IST (outputs `/scratch/user6/haplight/runs/P01`).
+- Theorem checks: `src/sfsim.py` (store-and-forward simulator, greedy / adversarial-CAS /
+  random-CAS policies, predicted bound (B0 + N C)/eps for isolated intersections),
+  `tests/test_sfsim.py` (12 tests), `scripts/theorem_check.py` (full grid). Short runs: inside
+  the capacity region adversarial CAS stays bounded, at most 22 % of the predicted bound, the
+  queue grows linearly in C; above load 1 every policy diverges; gamma > 0 did not destabilise
+  adversarial CAS even outside (1-gamma)Lambda in the instances tried ((1-gamma)Lambda is
+  sufficient, not shown to be tight).
+- E0: `experiments/E00_revalidation/prereg_DRAFT.md`, NOT launched: the v2 calibration scripts
+  run several episodes per process and write back to the config, so they need the
+  fresh-process fix and an author-approved decision rule first.
+- Full laptop suite after these changes: 104 passed, 1 skipped (before sfsim; sfsim tests add 12).
 
 ## Next steps (plan Sec. 15)
 1. ~~Fix the stale first observation after `reset()` under libsumo~~ (done 2026-11-04).
@@ -125,5 +152,7 @@ Last updated: 2026-12-15
 3. ~~Confirm the college server's CPU cores, RAM, OS and access method~~ (done 2026-12-15).
 4. E0 re-validation (C1/C2 seeded, capacity, a_bar, filter B).
 5. Download UVH-26 to `D:\haplight-data\datasets`.
-6. Implement CAS with tests (done 2026-12-15 as `src/cas.py`); still to do: wire it into
-   training and write the store-and-forward theorem checker (`theory/sfsim.py`).
+6. ~~Implement CAS with tests, wire it into training, store-and-forward theorem checker~~
+   (done 2026-12-15: `src/cas.py`, `scripts/train.py --action-set cas`, `src/sfsim.py`).
+7. P01 CAS pilot on S1 (running); then evaluate and apply the pre-registered rules.
+8. E0 after author review of the draft; S3 rebuild; UVH-26 download.
