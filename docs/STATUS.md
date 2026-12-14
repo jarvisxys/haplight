@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-11-04
+Last updated: 2026-12-15
 
 ## Where things stand
 - v3 plan approved: `docs/plan/HAPLight_v3_Research_Plan.pdf`.
@@ -87,10 +87,43 @@ Last updated: 2026-11-04
 - CPU training smoke test (2026-11-07, about 2 min): `uv run python -m scripts.train
   --scenario s1 --quick --iterations 3 --n-envs 6 --out results/smoke`.
 
+## Certified Action Set (2026-12-15, plan step 6, first half)
+- `src/cas.py`: `certified_mask(pressures, allowed, gamma, C)` and `CertifiedActionSet`
+  (per-intersection masks from `info`). A_i = {phi in M_i : P(phi) >= P* - gamma*[P*]^+ - C},
+  with P* the maximum over the g_min mask M_i (so the set is never empty and always holds
+  the greedy action); sensed pressures only, optionally storage-aware. Stateless: no
+  hysteresis, so no chattering.
+- `src/controllers.py`: the weight/service-rate code of `GreedyHAP.act` moved into
+  `hap_pressure_inputs()`, shared with CAS so both rank phases with identical arithmetic.
+  Behaviour-neutral: full 3600 s GreedyHAP episodes on libsumo reproduce the 2026-11-04
+  benchmark trajectory digests exactly (S1 and S2, seed 0).
+- `configs/default.yaml`: `rl.cas` (gamma 0.2, C 0, storage_aware true). PROVISIONAL, not
+  tuned; E5 chooses the operating point on validation seeds.
+- `tests/test_cas.py` (12 tests): argmax in CAS; CAS(0,0) = argmax set; never empty; subset
+  of M_i; nested in (gamma, C); 2000 random cases; and a 600 s S1 episode at eta=0.6 driven
+  by a random CAS-constrained policy, with and without storage-aware pressure.
+- Full suite: **99 passed, 1 skipped** (Bengaluru net still on D:), 4.4 min.
+- Not done yet: wiring CAS into `scripts/train.py` / `ppo.py` (mask stored per step so
+  PPO log-probs stay consistent; no filtered steps), and `theory/sfsim.py` (store-and-forward
+  theorem checker).
+
+## College server (2026-12-15, plan step 3)
+- Access is already set up from the geoinfer-airgap project: SSH from WSL (Ubuntu-24.04)
+  with the WSL key; the address is in `~/geoinfer-airgap/scripts/server/remote.local`
+  (not committed anywhere public). Non-interactive login works (BatchMode).
+- Ubuntu 24.04, 96 cores, 503 GB RAM, Python 3.12.3, `screen` (no tmux, sudo, docker or
+  conda), SLURM partition down, internet available, `/scratch/user6` writable (3.6 TB free),
+  home 87 % full so data must go to `/scratch/user6`.
+- Shared machine: 25 users logged in, load average about 8 on 2026-12-15; both GPUs were in
+  use (GPU 1 at 100 %, 96 GB used; GPU 0 19 GB used). uv is not on PATH yet.
+- Open for the author: how many cores HAPLight may take on a shared machine (SUMO is
+  CPU-bound); whether to install uv under `/scratch/user6`.
+
 ## Next steps (plan Sec. 15)
 1. ~~Fix the stale first observation after `reset()` under libsumo~~ (done 2026-11-04).
 2. ~~Backend parity test and per-episode speed benchmark~~ (done 2026-11-04).
-3. Confirm the college server's CPU cores, RAM, OS and access method.
+3. ~~Confirm the college server's CPU cores, RAM, OS and access method~~ (done 2026-12-15).
 4. E0 re-validation (C1/C2 seeded, capacity, a_bar, filter B).
 5. Download UVH-26 to `D:\haplight-data\datasets`.
-6. Implement `control/cas.py` with tests, and the store-and-forward theorem checker.
+6. Implement CAS with tests (done 2026-12-15 as `src/cas.py`); still to do: wire it into
+   training and write the store-and-forward theorem checker (`theory/sfsim.py`).
