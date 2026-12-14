@@ -15,7 +15,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from src.cas import CertifiedActionSet, certified_mask
+from src.cas import CertifiedActionSet, certified_mask, certified_set_size
 
 ROOT = Path(__file__).resolve().parents[1]
 NET_DIR = ROOT / "nets" / "arterial5"
@@ -161,3 +161,43 @@ def test_from_config_reads_rl_cas_block():
     assert c.gamma == cfg["rl"]["cas"]["gamma"]
     assert c.C == cfg["rl"]["cas"]["C"]
     assert c.storage_aware == cfg["rl"]["cas"]["storage_aware"]
+
+
+@pytest.mark.skipif(not NET_DIR.exists(), reason="run scripts/build_nets.py first")
+def test_training_worker_with_cas():
+    """scripts.train.run_episode_worker(action_set="cas"): no step is filtered,
+    every sampled action lies in the stored mask (the one PPO re-evaluates), and
+    at gamma=C=0 the stored mask is the greedy (argmax) set, a single phase
+    except on ties (about 10 % of decisions here, mostly equal zero pressures
+    while queues are still empty). The two gamma values drive different
+    trajectories, so their set sizes are not compared here."""
+    import torch
+
+    from scripts.train import run_episode_worker
+    from src.policy import HAPLightPolicy
+
+    cfg = copy.deepcopy(yaml.safe_load(CFG_PATH.read_text()))
+    cfg["demand"]["episode_length_s"] = 300.0
+    state = {k: v.clone() for k, v in HAPLightPolicy(cfg).state_dict().items()}
+    out = {}
+    for gamma in (0.0, 0.5):
+        cfg["rl"]["cas"]["gamma"] = gamma
+        torch.manual_seed(0)
+        r = run_episode_worker(state, cfg, str(NET_DIR), float("nan"), 0, 0, 0, 0.3, False, "cas")
+        steps = [s for t in r["trajectories"].values() for s in t.steps]
+        assert steps and r["n_total"] == len(steps)
+        assert r["n_filter_active"] == 0 and not any(s.filtered for s in steps)
+        assert all(s.mask[s.action] for s in steps)
+        out[gamma] = r["n_cas_singleton"] / r["n_total"]
+    assert out[0.0] > 0.8
+
+
+def test_diagnostic_set_size_matches_certified_mask():
+    """certified_set_size (sorted pressures, used by scripts/cas_set_size.py)
+    == |certified_mask|."""
+    rng = np.random.default_rng(1)
+    for _ in range(500):
+        p = rng.normal(0.0, 30.0, int(rng.integers(1, 7)))
+        p_desc = np.sort(p)[::-1]
+        for gamma, C in GRID:
+            assert certified_set_size(p_desc, gamma, C) == int(certified_mask(p, [True] * len(p), gamma, C).sum())

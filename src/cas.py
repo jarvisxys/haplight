@@ -67,6 +67,17 @@ def certified_mask(
     return m & (p >= threshold - tol)
 
 
+def certified_set_size(pressures_desc: Sequence[float], gamma: float, C: float) -> int:
+    """|A^{gamma,C}| from the allowed phases' pressures sorted in descending
+    order; same rule and tolerance as `certified_mask` (used by the
+    scripts/cas_set_size.py diagnostic, which stores sorted pressures)."""
+    p = np.asarray(pressures_desc, dtype=float)
+    p_star = float(p[0])
+    threshold = p_star - gamma * max(p_star, 0.0) - C
+    tol = _TOL * max(1.0, abs(p_star))
+    return int(np.sum(p >= threshold - tol))
+
+
 class CertifiedActionSet:
     """Computes A_i^{gamma,C}(t) for every intersection of an env from the
     same sensed pressures GreedyHAP uses (src.controllers.hap_pressure_inputs).

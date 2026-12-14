@@ -7,10 +7,18 @@ proposing actions with the shared policy and passing them through the
 Corollary-1 safety filter before stepping; rollouts pool back to the main
 process for one PPO update (src.ppo.PPOTrainer).
 
+`--action-set` chooses how actions are constrained (v3 plan C3):
+  filter  the v2 safety filter (default; unchanged behaviour)
+  cas     the Certified Action Set (src.cas): the policy samples only from
+          A^{gamma,C} within the g_min mask, so no action is ever overridden
+          and every step carries policy gradient
+  none    unconstrained RL (g_min mask only), for the H4 comparison
+
 Usage
 -----
     python -m scripts.train --scenario s1
     python -m scripts.train --scenario s1 --quick          # smoke test
+    python -m scripts.train --scenario s1 --action-set cas  # CAS-constrained policy
     python -m scripts.train --scenario s1 --sequential      # no multiprocessing, for debugging
     python -m scripts.train --scenario s1 --resume results/s1_seed0_.../checkpoint.pt
 """
@@ -34,6 +42,7 @@ import yaml
 from scipy import stats as sstats
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from src.cas import CertifiedActionSet
 from src.controllers import GreedyHAP  # noqa: E402
 from src.env import HAPLightEnv  # noqa: E402
 from src.hap import Fleet  # noqa: E402
@@ -42,6 +51,7 @@ from src.ppo import PPOTrainer, Step, Trajectory, select_action  # noqa: E402
 from src.safety_filter import SafetyFilter, calibrate_threshold  # noqa: E402
 
 SCENARIO_NET = {"s1_arterial": "arterial5", "s2_grid": "grid4x4"}
+ACTION_SETS = ("filter", "cas", "none")
 
 
 def _episode_return(trajs: Dict[str, Trajectory]) -> float:
@@ -57,10 +67,12 @@ def _episode_return(trajs: Dict[str, Trajectory]) -> float:
 def run_episode_worker(
     policy_state_dict: dict, cfg: dict, net_dir: str, B: float,
     run_seed: int, iteration: int, worker_id: int, eta: float,
-    deterministic: bool = False,
+    deterministic: bool = False, action_set: str = "filter",
 ) -> dict:
     """Runs ONE full episode: policy proposes actions, SafetyFilter may
-    override, env executes. Returns per-intersection Trajectories (with
+    override (action_set="filter"; with "cas" the policy is masked to the
+    Certified Action Set instead, with "none" only to the g_min mask), env
+    executes. Returns per-intersection Trajectories (with
     V(s_T) bootstrap already filled in), filter-activation counts, and the
     episode return. Designed to be picklable/importable at module level so
     multiprocessing (spawn) can call it directly."""
@@ -100,7 +112,10 @@ def run_episode_worker(
         # tested (seed,scenario,eta) conditions; 0.85 has 3. Independently
         # cross-checked via a second, unrelated code path (standalone
         # single-episode reproduction), not just the fixed sweep alone.
-        filt = SafetyFilter(
+        if action_set not in ACTION_SETS:
+            raise ValueError(f"action_set must be one of {ACTION_SETS}, got {action_set!r}")
+        cas = CertifiedActionSet.from_config(env, cfg) if action_set == "cas" else None
+        filt = None if action_set != "filter" else SafetyFilter(
             env, B, storage_aware=True,
             storage_threshold=cfg["rl"]["filter"].get("storage_trigger_threshold", 0.80),
             fallback_storage_aware=True,
@@ -112,25 +127,36 @@ def run_episode_worker(
 
         trajs: Dict[str, Trajectory] = {i: Trajectory() for i in env.intersections}
         n_filter_active = n_total = 0
+        n_cas_singleton = cas_size_sum = 0
 
         truncated = False
         while not truncated:
+            # The mask the policy samples from is the one stored in the Step,
+            # so PPO's recomputed log-probs use the same support.
+            masks = cas.masks(info) if cas is not None else info["action_masks"]
             proposed: Dict[str, int] = {}
             meta = {}
             for i in env.intersections:
-                a, lp, v = select_action(policy, obs[i], phase_idx[i], info["action_masks"][i], deterministic)
+                a, lp, v = select_action(policy, obs[i], phase_idx[i], masks[i], deterministic)
                 proposed[i] = a
                 meta[i] = (a, lp, v)
-            final_actions, filter_active = filt.apply(obs, info, proposed)
+            if filt is not None:
+                final_actions, filter_active = filt.apply(obs, info, proposed)
+            else:
+                final_actions, filter_active = proposed, {i: False for i in env.intersections}
             next_obs, reward, truncated, next_info = env.step(final_actions)
             for i in env.intersections:
                 a, lp, v = meta[i]
                 trajs[i].steps.append(Step(
-                    obs=obs[i], phases_idx=phase_idx[i], mask=info["action_masks"][i],
+                    obs=obs[i], phases_idx=phase_idx[i], mask=masks[i],
                     action=a, log_prob=lp, value=v, reward=reward[i], filtered=filter_active[i],
                 ))
                 n_total += 1
                 n_filter_active += int(filter_active[i])
+                if cas is not None:
+                    size = int(masks[i].sum())
+                    cas_size_sum += size
+                    n_cas_singleton += int(size == 1)
             obs, info = next_obs, next_info
 
         for i in env.intersections:  # V(s_T) bootstrap at truncation
@@ -141,6 +167,8 @@ def run_episode_worker(
             "trajectories": trajs,
             "n_filter_active": n_filter_active,
             "n_total": n_total,
+            "n_cas_singleton": n_cas_singleton,
+            "cas_size_sum": cas_size_sum,
             "episode_return": _episode_return(trajs),
         }
     finally:
@@ -341,7 +369,7 @@ def compute_greedy_reference(
 
 def compute_random_policy_filter_control(
     cfg: dict, net_dir: str, B: float, n_episodes: int, seed: int = 0,
-    max_workers: int | None = None,
+    max_workers: int | None = None, action_set: str = "filter",
 ) -> float:
     """Ablation control: a FRESH, never-trained (random-init) policy
     composed with the safety filter, same eta~U[0,0.6] distribution as
@@ -365,7 +393,7 @@ def compute_random_policy_filter_control(
         # SeedSequence entropy must be non-negative -- 0xBADC0DE tags this
         # as the control run's own seed namespace (distinct from real
         # training iterations, which are always >= 0).
-        jobs.append((state_dict, cfg, net_dir, B, seed, 0xBADC0DE, ep, eta, False))
+        jobs.append((state_dict, cfg, net_dir, B, seed, 0xBADC0DE, ep, eta, False, action_set))
     ctx = mp.get_context("spawn")
     cap = max_workers if max_workers is not None else max(1, (os.cpu_count() or 2) - 1)
     n_workers = min(len(jobs), cap)
@@ -426,6 +454,9 @@ def main() -> int:
     ap.add_argument("--resume", default=None)
     ap.add_argument("--n-envs", type=int, default=None)
     ap.add_argument("--sequential", action="store_true", help="no multiprocessing -- for debugging")
+    ap.add_argument("--action-set", choices=ACTION_SETS, default="filter",
+                     help="filter: v2 safety filter (default); cas: Certified Action Set (rl.cas in the "
+                          "config); none: unconstrained (g_min mask only)")
     ap.add_argument("--early-check-iterations", type=int, default=5,
                      help="iterations before reporting filter activation rate and deciding whether to continue")
     ap.add_argument("--quick", action="store_true", help="short episodes, few iterations -- smoke test only")
@@ -479,9 +510,15 @@ def main() -> int:
         out_dir = Path(args.out) / run_id
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    print(f"Calibrating safety filter threshold (P{cfg['rl']['filter']['threshold_percentile']})...")
-    B = calibrate_threshold(str(net_dir), cfg, fleet, seed=args.seed)
-    print(f"  B = {B:.3f}")
+    if args.action_set == "filter":
+        print(f"Calibrating safety filter threshold (P{cfg['rl']['filter']['threshold_percentile']})...")
+        B = calibrate_threshold(str(net_dir), cfg, fleet, seed=args.seed)
+        print(f"  B = {B:.3f}")
+    else:
+        B = float("nan")  # the filter is not used
+        print(f"Action set: {args.action_set}" + (
+            f" (gamma={cfg['rl']['cas']['gamma']}, C={cfg['rl']['cas']['C']}, "
+            f"storage_aware={cfg['rl']['cas']['storage_aware']})" if args.action_set == "cas" else ""))
 
     # Three pre-flight checks (approved additions) before committing to the
     # full run -- two matched greedy-HAP references (not one shared
@@ -494,9 +531,10 @@ def main() -> int:
     print(f"  greedy-HAP reference (eta~U[0,0.6], matches training return) = {ref_return_random:.4f}")
     print(f"  greedy-HAP reference (eta=0, matches clean eval)             = {ref_return_eta0:.4f}")
 
-    print(f"Running random-policy + filter control ({n_envs} episodes, eta~U[0,0.6])...")
-    control_return = compute_random_policy_filter_control(cfg, str(net_dir), B, n_episodes=n_envs, seed=args.seed, max_workers=n_envs)
-    print(f"  random-policy+filter control return = {control_return:.4f} "
+    print(f"Running random-policy + {args.action_set} control ({n_envs} episodes, eta~U[0,0.6])...")
+    control_return = compute_random_policy_filter_control(
+        cfg, str(net_dir), B, n_episodes=n_envs, seed=args.seed, max_workers=n_envs, action_set=args.action_set)
+    print(f"  random-policy+{args.action_set} control return = {control_return:.4f} "
           f"(vs greedy-HAP random-eta reference {ref_return_random:.4f})")
 
     print("Checking reward/queue signal quality (one GreedyHAP episode, eta=0)...")
@@ -508,6 +546,8 @@ def main() -> int:
         "scenario": scenario_key, "net_dir": str(net_dir), "seed": args.seed,
         "a_bar_per_movement_path": str(a_bar_path),
         "a_bar_per_movement_mtime": a_bar_path.stat().st_mtime,
+        "action_set": args.action_set,
+        "cas": cfg["rl"]["cas"] if args.action_set == "cas" else None,
         "safety_filter_B": B,
         "safety_filter_percentile": cfg["rl"]["filter"]["threshold_percentile"],
         "safety_filter_storage_aware": True,
@@ -534,6 +574,7 @@ def main() -> int:
             "iteration", "mean_return", "eta0_return", "filter_activation_rate",
             "entropy", "value_loss", "policy_loss", "wall_clock_s",
             "worker_min_s", "worker_max_s", "worker_mean_s",
+            "cas_mean_size", "cas_singleton_rate",
         ])
 
     ctx = mp.get_context("spawn")
@@ -549,7 +590,7 @@ def main() -> int:
         eta_rng = np.random.default_rng(np.random.SeedSequence([args.seed, it]))
         etas = eta_rng.uniform(0.0, 0.6, size=n_envs)
         worker_args = [
-            (state_dict_cpu, cfg, str(net_dir), B, args.seed, it, w, float(etas[w]), False)
+            (state_dict_cpu, cfg, str(net_dir), B, args.seed, it, w, float(etas[w]), False, args.action_set)
             for w in range(n_envs)
         ]
 
@@ -567,19 +608,24 @@ def main() -> int:
 
         all_trajs: List[Trajectory] = []
         returns = []
-        n_active_total = n_total_total = 0
+        n_active_total = n_total_total = n_singleton_total = size_total = 0
         for r in results:
             all_trajs.extend(r["trajectories"].values())
             returns.append(r["episode_return"])
             n_active_total += r["n_filter_active"]
             n_total_total += r["n_total"]
+            n_singleton_total += r["n_cas_singleton"]
+            size_total += r["cas_size_sum"]
 
         update_stats = trainer.update(all_trajs)
         mean_return = float(np.mean(returns))
         activation_rate = n_active_total / max(1, n_total_total)
+        cas_on = args.action_set == "cas"
+        cas_mean_size = size_total / max(1, n_total_total) if cas_on else float("nan")
+        cas_singleton_rate = n_singleton_total / max(1, n_total_total) if cas_on else float("nan")
 
         eval_result = run_episode_worker(
-            _cpu_state_dict(policy), cfg, str(net_dir), B, args.seed, it, 9999, 0.0, True,
+            _cpu_state_dict(policy), cfg, str(net_dir), B, args.seed, it, 9999, 0.0, True, args.action_set,
         )
         eta0_return = eval_result["episode_return"]
         eta0_history.append(eta0_return)
@@ -590,12 +636,15 @@ def main() -> int:
             it, mean_return, eta0_return, activation_rate,
             update_stats["entropy"], update_stats["value_loss"], update_stats["policy_loss"], wall_clock_s,
             worker_min_s, worker_max_s, worker_mean_s,
+            cas_mean_size, cas_singleton_rate,
         ])
         csv_f.flush()
         print(
             f"iter {it}: return={mean_return:.4f} (ref_random_eta={ref_return_random:.4f}) "
             f"eta0_return={eta0_return:.4f} (ref_eta0={ref_return_eta0:.4f}) "
-            f"filter_activation={activation_rate:.1%} entropy={update_stats['entropy']:.3f} "
+            + (f"cas_size={cas_mean_size:.2f} cas_singleton={cas_singleton_rate:.1%} " if cas_on
+               else f"filter_activation={activation_rate:.1%} ")
+            + f"entropy={update_stats['entropy']:.3f} "
             f"value_loss={update_stats['value_loss']:.4f} wall_clock={wall_clock_s:.1f}s "
             f"worker[min/mean/max]={worker_min_s:.1f}/{worker_mean_s:.1f}/{worker_max_s:.1f}s",
             flush=True,
@@ -610,7 +659,7 @@ def main() -> int:
             "iteration": it, "out_dir": str(out_dir),
         }, out_dir / "checkpoint.pt")
 
-        if it == args.early_check_iterations - 1:
+        if args.action_set == "filter" and it == args.early_check_iterations - 1:
             print(
                 f"\n[Phase 4 checkpoint] filter activation rate after "
                 f"{args.early_check_iterations} iterations: {activation_rate:.1%}"

@@ -81,6 +81,7 @@ SCRIPTS_WITH_PER_EPISODE_POOLS = [
     "scripts/train.py",
     "scripts/check_greedy_reference.py",
     "scripts/benchmark_backend.py",
+    "scripts/cas_set_size.py",
 ]
 
 
