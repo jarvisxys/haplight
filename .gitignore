@@ -34,3 +34,6 @@ nets/**/*.log
 .idea/
 Thumbs.db
 desktop.ini
+
+# College server address (public repo: never commit)
+scripts/server/remote.local
