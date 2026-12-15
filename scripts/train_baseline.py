@@ -28,9 +28,9 @@ from typing import List
 
 import numpy as np
 import torch
-import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from src.config import load_config  # noqa: E402
 from src.hap import Fleet  # noqa: E402
 from src.ppo import PPOTrainer, Trajectory  # noqa: E402
 from src.policy import HAPLightPolicy  # noqa: E402
@@ -55,6 +55,10 @@ def main() -> int:
     ap.add_argument("--baseline", required=True, choices=BASELINE_CHOICES)
     ap.add_argument("--scenario", choices=["s1", "s2"], default="s2")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--net-dir", default=None,
+                    help="net directory instead of the scenario's nets/<name> (benchmark nets, G02)")
+    ap.add_argument("--override", action="append", default=[], metavar="YAML",
+                    help="experiment overlay deep-merged over --config (repeatable, in order)")
     ap.add_argument("--iterations", type=int, default=None,
                      help="default: cfg['rl']['ppo']['iterations'] (100, full paper spec)")
     ap.add_argument("--device", default="cpu")
@@ -70,10 +74,10 @@ def main() -> int:
     ap.add_argument("--skip-eval", action="store_true")
     args = ap.parse_args()
 
-    cfg = yaml.safe_load(Path(args.config).read_text())
+    cfg = load_config(args.config, args.override)
     scenario_key = {"s1": "s1_arterial", "s2": "s2_grid"}[args.scenario]
     net_name = SCENARIO_NET[args.scenario]
-    net_dir = Path("nets") / net_name
+    net_dir = Path(args.net_dir) if args.net_dir else Path("nets") / net_name
 
     a_bar_path = net_dir / "a_bar_per_movement.json"
     assert a_bar_path.exists(), (

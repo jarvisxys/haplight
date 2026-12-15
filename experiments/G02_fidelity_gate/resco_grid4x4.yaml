@@ -1,0 +1,14 @@
+# G02 overlay for RESCO grid4x4 (draft). RESCO's signal rules, read from its
+# config.yaml / traffic_signal.py: 5 s steps, 3 s yellow then the new green,
+# no minimum green, no all-red, no maximum green; yellow only on links that
+# lose green. Route files: training draws k = 1 + seed % 1300; evaluation
+# passes the held-out files 1301-1320 explicitly.
+signal:
+  min_green_s: 0.0
+  all_red_s: 0.0
+  max_green_s: 1.0e9
+env_profile:
+  preserve_link_states: true
+  yellow_changed_links_only: true
+  sublane_simulation: false
+  routes: {dir: datasets/resco/grid4x4, pattern: "grid4x4_{k}.rou.xml", first: 1, count: 1300}

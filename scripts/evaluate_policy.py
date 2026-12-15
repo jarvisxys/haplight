@@ -287,6 +287,8 @@ def main() -> int:
                           "(default, v2 behaviour), cas (Certified Action Set, adds GreedyHAP-SA, "
                           "its gamma=C=0 anchor), none (g_min mask only)")
     ap.add_argument("--scenario", choices=sorted(SCENARIO_NET), default="s1")
+    ap.add_argument("--net-dir", default=None,
+                    help="net directory instead of the scenario's nets/<name> (benchmark nets, G02)")
     ap.add_argument("--checkpoint", required=True)
     ap.add_argument("--seeds", type=int, nargs="+", default=list(range(10)),
                      help="n>=10 is now the standard (P4c-15): almost every "
@@ -312,7 +314,7 @@ def main() -> int:
     args = ap.parse_args()
 
     cfg = load_config(args.config, args.override)
-    net_dir = Path("nets") / SCENARIO_NET[args.scenario]
+    net_dir = Path(args.net_dir) if args.net_dir else Path("nets") / SCENARIO_NET[args.scenario]
     fleet = Fleet.from_config(cfg)
     n_workers = args.n_workers or max(1, (os.cpu_count() or 2) - 1)
 

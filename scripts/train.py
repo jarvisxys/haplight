@@ -463,6 +463,8 @@ def main() -> int:
                      help="experiment overlay deep-merged over --config (repeatable, in order)")
     ap.add_argument("--scenario", choices=["s1", "s2"], default="s1")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--net-dir", default=None,
+                    help="net directory instead of the scenario's nets/<name> (benchmark nets, G02)")
     ap.add_argument("--iterations", type=int, default=None)
     ap.add_argument("--device", default="cpu")
     ap.add_argument("--out", default="results")
@@ -490,7 +492,7 @@ def main() -> int:
     cfg = load_config(args.config, args.override)
     scenario_key = {"s1": "s1_arterial", "s2": "s2_grid"}[args.scenario]
     net_name = SCENARIO_NET[scenario_key]
-    net_dir = Path("nets") / net_name
+    net_dir = Path(args.net_dir) if args.net_dir else Path("nets") / net_name
 
     a_bar_path = net_dir / "a_bar_per_movement.json"
     assert a_bar_path.exists(), (

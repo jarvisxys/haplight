@@ -27,7 +27,6 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import pyarrow  # noqa: F401  (before libsumo, see CLAUDE.md)
 import torch
-import yaml
 
 from scripts.train import check_iteration_contention, run_workers_with_watchdog
 from src.com_mp import (
@@ -39,6 +38,7 @@ from src.com_mp import (
     interval_reward,
 )
 from src.env import HAPLightEnv
+from src.config import load_config
 from src.hap import Fleet
 
 SCENARIO_NET = {"s1": "arterial5", "s2": "grid4x4", "s3": "omr4"}
@@ -92,6 +92,10 @@ def main() -> int:
     ap.add_argument("--config", default="configs/default.yaml")
     ap.add_argument("--scenario", choices=sorted(SCENARIO_NET), default="s2")
     ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--net-dir", default=None,
+                    help="net directory instead of the scenario's nets/<name> (benchmark nets, G02)")
+    ap.add_argument("--override", action="append", default=[], metavar="YAML",
+                    help="experiment overlay deep-merged over --config (repeatable, in order)")
     ap.add_argument("--iterations", type=int, default=None)
     ap.add_argument("--n-envs", type=int, default=None)
     ap.add_argument("--out", default="results_baselines")
@@ -101,10 +105,10 @@ def main() -> int:
     ap.add_argument("--worker-max-retries", type=int, default=2)
     args = ap.parse_args()
 
-    cfg = yaml.safe_load(Path(args.config).read_text())
+    cfg = load_config(args.config, args.override)
     if args.quick:
         cfg["demand"]["episode_length_s"] = 300.0
-    net_dir = Path("nets") / SCENARIO_NET[args.scenario]
+    net_dir = Path(args.net_dir) if args.net_dir else Path("nets") / SCENARIO_NET[args.scenario]
     iterations = args.iterations or int(cfg["rl"]["ppo"]["iterations"])
     n_envs = args.n_envs or min(int(cfg["rl"]["ppo"]["parallel_episodes"]), max(1, (os.cpu_count() or 2) - 1))
 

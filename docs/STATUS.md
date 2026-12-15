@@ -268,8 +268,11 @@ Last updated: 2026-12-15 (night: decision 0012 -> S1/S2 rebuilt with protected p
   stage 2 = a_bar_m (S1/S2/S3), B, kappa/occupancy, D01 (`jobs_e0c_stage2.tsv`); then 0013
   completes; then E5 -> G01 -> E2 re-runs.
 - RESCO fidelity gate G02: draft only (`experiments/G02_fidelity_gate/prereg_DRAFT.md`). RESCO
-  data on D: (CC BY-NC-SA, not in repo). Our MP on RESCO grid4x4 is no better than SUMO's static
-  plan (99-118 s delay vs RESCO's ~35 s); env differences listed in the draft; open item.
+  data on D: (CC BY-NC-SA, not in repo). The MP gap on RESCO grid4x4 (100 s vs RESCO's ~35 s) is
+  decomposed in the draft: ~53 s is timing (g_min 10 + 5 s clearance), ~4 s RESCO's pressure
+  definition; ~7 s remains. Draft proposes RESCO timing (g_min 0, no all-red, env flag
+  `yellow_changed_links_only`) for the gate only. Still to do: G02 config profile, runner
+  (route-file rotation), tag.
 
 ## Next steps (plan Sec. 15)
 1. ~~Fix the stale first observation after `reset()` under libsumo~~ (done 2026-11-04).

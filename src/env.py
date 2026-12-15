@@ -169,6 +169,34 @@ class HAPLightEnv:
         # phase and not in the new one show yellow; links green in both stay
         # green through the clearance (RESCO's rule; fidelity gate G02).
         self.yellow_changed_links_only = yellow_changed_links_only
+        # Optional config profile (`env_profile`, null by default, so every
+        # existing pipeline is unchanged). An experiment overlay sets it to
+        # apply benchmark settings to every env a script builds, training
+        # workers and evaluation alike (fidelity gate G02):
+        #   preserve_link_states / yellow_changed_links_only: True turns on;
+        #   sublane_simulation: False turns off;
+        #   routes {dir, pattern, first, count}: when no route_file is
+        #   given, the episode's route file is pattern.format(k=first +
+        #   seed % count) under dir; dir is relative to $HAPLIGHT_DATA
+        #   (default D:/haplight-data) unless absolute.
+        profile = cfg.get("env_profile") or {}
+        unknown = set(profile) - {"preserve_link_states", "yellow_changed_links_only",
+                                  "sublane_simulation", "routes"}
+        if unknown:
+            raise KeyError(f"unknown env_profile keys: {sorted(unknown)}")
+        if profile.get("preserve_link_states"):
+            self.preserve_link_states = True
+        if profile.get("yellow_changed_links_only"):
+            self.yellow_changed_links_only = True
+        if profile.get("sublane_simulation") is False:
+            self.sublane_simulation = False
+        if profile.get("routes") and self.route_file is None:
+            r = profile["routes"]
+            k = int(r["first"]) + int(seed) % int(r["count"])
+            rdir = Path(r["dir"])
+            if not rdir.is_absolute():
+                rdir = Path(os.environ.get("HAPLIGHT_DATA", "D:/haplight-data")) / rdir
+            self.route_file = str(rdir / r["pattern"].format(k=k))
         self._phase_orig_state: Dict[str, List[str]] = {}
         self._lane_max_speed: Dict[str, float] = {}
         self._lane_to_edge: Dict[str, str] = {}  # P5-2: lane -> its OWN edge

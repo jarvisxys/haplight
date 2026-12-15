@@ -1,0 +1,5 @@
+# G02 evaluation overlay (draft), applied after resco_<map>.yaml: route files
+# are the held-out k = 1301 + seed % 20, so evaluation seeds 0-19 use files
+# 1301-1320, which training (k = 1 + seed % 1300) never draws.
+env_profile:
+  routes: {first: 1301, count: 20}

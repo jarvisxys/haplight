@@ -370,3 +370,8 @@ baselines:
   learned:   [ippo, presslight, mplight, colight, advanced_mplight, marddpg]
   # Declared a priori: S3 trains only this subset (compute budget, Sec. VI-G).
   learned_s3: [ippo, mplight, advanced_mplight, haplight_rl]
+
+# --- Env profile (src/env.py) ------------------------------------------------
+# null for the study. An experiment overlay (e.g. experiments/G02_fidelity_gate/
+# resco_grid4x4.yaml) sets it to apply benchmark settings to every env built.
+env_profile: null

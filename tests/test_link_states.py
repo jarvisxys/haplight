@@ -83,3 +83,28 @@ def test_yellow_string(changed_only):
     env._current_phase_idx = {"J": 0}
     y = env._yellow_string("J", 1)
     assert y == ("Gyyrrs" if changed_only else "yyyrrs")
+
+
+def test_env_profile_overlay():
+    """The G02 overlay turns on the benchmark settings for every env built
+    from that config, and draws the route file from the env seed."""
+    from src.config import load_config
+
+    net = Path("D:/haplight-data/datasets/resco/run/grid4x4")
+    if not net.exists():
+        pytest.skip("RESCO data not present")
+    cfg = load_config(ROOT / "configs" / "default.yaml",
+                      [ROOT / "experiments" / "G02_fidelity_gate" / "resco_grid4x4.yaml"])
+    assert cfg["signal"]["min_green_s"] == 0.0 and cfg["signal"]["all_red_s"] == 0.0
+    fleet = Fleet.from_config(cfg)
+    env = HAPLightEnv(str(net), cfg, fleet, seed=2601)
+    assert env.preserve_link_states and env.yellow_changed_links_only
+    assert not env.sublane_simulation
+    assert Path(env.route_file).name == "grid4x4_2.rou.xml"  # 1 + 2601 % 1300
+    env = HAPLightEnv(str(net), cfg, fleet, seed=5, route_file="x.rou.xml")
+    assert env.route_file == "x.rou.xml"
+    assert HAPLightEnv(str(net), CFG, fleet, seed=5).route_file is None
+    bad = copy.deepcopy(cfg)
+    bad["env_profile"]["typo"] = 1
+    with pytest.raises(KeyError):
+        HAPLightEnv(str(net), bad, fleet, seed=5)
