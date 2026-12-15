@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-15 (day session after author review)
+Last updated: 2026-12-15 (evening: E5 running on the server, decision 0007, G01)
 
 ## Where things stand
 - v3 plan approved: `docs/plan/HAPLight_v3_Research_Plan.pdf`.
@@ -186,9 +186,29 @@ Last updated: 2026-12-15 (day session after author review)
   critical-lane Webster, `fixed_time.webster: lane` (applied; S1 back to 235 s).
 - Switches added (default off): `hap.saturation_flow.shared_lanes: split`; D03
   `scripts/movement_discharge.py`; job queue `scripts/server/queue.sh`; E5 job list ready.
-- **Open, asked the author (decision 0006):** with the calibrated mu, GreedyHAP is 13 % slower than
-  FixedTime on S1 nominal (v2 clipped mu: level). In-network discharge does not settle which mu
-  is right. E5 waits for this. Server cleaned.
+- Decision 0006: with the calibrated mu, GreedyHAP is 13 % slower than FixedTime on S1 nominal
+  (v2 clipped mu: level); in-network discharge (D03) does not settle which mu is right. **The
+  author chose to keep the calibrated mu.** E0b values then applied (S1 capacity/nets, a_bar_m,
+  storage_packing 0.947). Suite 128 passed, 1 skipped.
+
+## E5 launched, AQL fix, reward gate (2026-12-15, evening)
+- **E5 running** on the server since 13:27 IST: tag `prereg-E05C`, revision `5a3c3c1`,
+  `scripts/server/queue.sh`, 9 parallel jobs, 42 jobs, output `runs/E05` (expected 10-14 h).
+  Status: `scratch/srv/e05_status.sh` pattern (see server README). When it ends: pull to
+  `D:\haplight-data\runs\server\E05`, check 42 `.done`, run
+  `experiments/E05_cas_grid/analysis.py`, decision record for the E1 operating point, then
+  `cleanup.sh` (leave `/scratch/user6/carla` alone).
+- **Decision 0007 (fixed, `18f3913`):** AQL counted a stopped vehicle in a shared lane once per
+  movement using the lane (1.73-1.82x on S1/S2, controller-dependent). The env's queue history
+  now uses unique incoming lanes; new `aql_veh`; regression test against raw traci. All earlier
+  AQL (P01, E0, E0b, E5) is old-pipeline and not comparable. E5's rule uses ATT and gridlock,
+  so its choice is unaffected.
+- The training reward `total_queue` (HAPLight-RL and CoLight) has the same per-movement sum.
+  New form `total_queue_unique`. **G01 reward gate** pre-registered (tag `prereg-G01`,
+  `experiments/G01_reward_gate/`): 9 controllers, S1/S2, eta 0/0.6, seeds 7000-7004, all forms
+  scored on the same episodes; total_queue stays if rho(return, -AQL) >= 0.9 in every cell,
+  otherwise switch to total_queue_unique and re-run E5 (author told first). Running on the
+  laptop, output `results/G01/`.
 
 ## Next steps (plan Sec. 15)
 1. ~~Fix the stale first observation after `reset()` under libsumo~~ (done 2026-11-04).
@@ -200,8 +220,8 @@ Last updated: 2026-12-15 (day session after author review)
    (done 2026-12-15: `src/cas.py`, `scripts/train.py --action-set cas`, `src/sfsim.py`).
 7. ~~P01 CAS pilot on S1~~ (done 2026-12-15, gate passed, decision 0003).
 8. ~~Author review of 0001-0003 and the E0 draft~~ (decision 0004). ~~E0~~ (done, decision 0005).
-9. Author review of decision 0005 (above all the mu change). Then apply it, E0b (amend the E0
-   prereg first), E5 C grid (tag `prereg-E05C`), E1 at the chosen C. E4 needs the 15-min surge
+9. ~~Decision 0005, E0b, mu question~~ (done, 0006). E5 running; G01 reward gate; then E1 at
+   the chosen C with the gated reward. E4 needs the 15-min surge
    variant built and FixedTime demand files for stress nets (`build_nets.py --demand-scale`).
 10. Not isolated yet (not used by E0): `scripts/h1_evidence.py`, `calibrate_sublane.py`,
     `measure_decision_rate.py`, `measure_lc_runtime.py`, `validate_reward.py`; fix before reuse.
