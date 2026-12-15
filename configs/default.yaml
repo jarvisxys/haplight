@@ -195,10 +195,11 @@ rl:
   # is chosen in E5 on validation seeds only (plan Sec. risk register).
   # docs/decisions/0001: gamma is inert on S1/S2 (two phases; the runner-up's
   # pressure is <= 0 in 77-95 % of cases), so gamma=0 and C is the slack.
-  # C=25 is about the S1 median positive P* (pressure units; S2's is 14.5).
+  # C=6 chosen by the P01 pilot's pre-registered rule (docs/decisions/0003; C=25,
+  # about the S1 median positive P*, was the other arm and did better at eta=0).
   cas:
     gamma: 0.0
-    C: 25.0
+    C: 6.0
     storage_aware: true   # C4: storage-aware pressure inside the CAS
 
 # --- RL baselines (Phase 5, PAPER_CHANGELOG P5-1) ----------------------------
