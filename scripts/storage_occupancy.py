@@ -56,6 +56,7 @@ sys.path.insert(0, str(ROOT))
 from src import metrics
 from src.controllers import FixedTime, GreedyHAP, MaxPressure
 from src.env import HAPLightEnv
+from src.config import load_config, provenance
 from src.hap import Fleet
 
 SCENARIO = {"s1": ("s1_arterial", "arterial5"), "s2": ("s2_grid", "grid4x4")}
@@ -177,10 +178,12 @@ def main() -> int:
     ap.add_argument("--drivers", nargs="+", choices=DRIVERS, default=DRIVERS)
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--out", default=None)
+    ap.add_argument("--override", action="append", default=[], metavar="YAML",
+                    help="experiment overlay deep-merged over --config (src.config)")
     args = ap.parse_args()
 
     cfg_path = ROOT / args.config
-    cfg = yaml.safe_load(cfg_path.read_text())
+    cfg = load_config(cfg_path, args.override)
     stamp = dt.datetime.now().strftime("%Y%m%d_%H%M%S")
     out = Path(args.out) if args.out else ROOT / "results" / "diagnostics" / f"storage_occupancy_{stamp}"
     out.mkdir(parents=True, exist_ok=True)
@@ -199,7 +202,7 @@ def main() -> int:
         "script": "scripts/storage_occupancy.py",
         "started_utc": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
         "revision": _revision(), "config_sha256": hashlib.sha256(cfg_path.read_bytes()).hexdigest(),
-        "args": vars(args), "levels": {f"{k[0]}_vc{k[1]:.2f}": {"net_dir": v[0], "scale": v[1]}
+        "args": vars(args), "provenance": provenance(cfg_path, args.override), "levels": {f"{k[0]}_vc{k[1]:.2f}": {"net_dir": v[0], "scale": v[1]}
                                        for k, v in levels.items()},
         "vc085_routes_identical_to_production": route_check,
         "catchment_length_m": cfg["hap"]["catchment_length_m"],

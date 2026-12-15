@@ -102,6 +102,7 @@ hap:
     per_metre_width: 0.2533      # weight-units / s / m; C2, 5 seeds (decision 0005; v2 had 0.55, never calibrated)
     min_mu: 0.4
     max_mu: 3.0
+    shared_lanes: full   # full (v2) | split: a lane shared by k movements gives each 1/k (E0b follow-up)
   # Phase 1c (P1c-4): a movement counts as "near-spillback" once its queue
   # reaches this fraction of env.storage (metrics.spillback_stats). 100% of
   # storage = the queue has physically reached the upstream intersection.
@@ -115,6 +116,10 @@ hap:
   # edge = env.storage (whole edge, v2); visible = the part inside catchment_length_m, the
   # scale x_hat can reach. E0 rule R5 decides; changed only through decision record 0005.
   storage_reference: visible   # decision 0005 (E0 rule R5)
+
+# --- Fixed-time baseline (Webster on true demand) -----------------------------
+fixed_time:
+  webster: movement    # movement (v2: max q_m/mu_m per phase) | lane (critical lanes, Webster 1958)
 
 # --- Sensing noise model (paper Sec. V-E) ------------------------------------
 sensing:

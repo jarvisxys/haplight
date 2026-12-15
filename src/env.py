@@ -402,9 +402,24 @@ class HAPLightEnv:
             self.mu[i] = {}
             self.storage[i] = {}
             self.storage_visible[i] = {}
+            # hap.saturation_flow.shared_lanes: "full" counts every lane a movement
+            # may use at full width (v2; a lane shared by k movements is counted k
+            # times); "split" gives each movement 1/k of a shared lane, so the
+            # movements of an approach together get exactly the approach width.
+            shared = self.cfg["hap"]["saturation_flow"].get("shared_lanes", "full")
+            if shared not in ("full", "split"):
+                raise ValueError(f"hap.saturation_flow.shared_lanes must be full or split, got {shared!r}")
+            lane_users: Dict[str, int] = {}
+            for lanes in lane_sets.values():
+                for l in lanes:
+                    lane_users[l] = lane_users.get(l, 0) + 1
             for mv, lanes in lane_sets.items():
+                if shared == "split":
+                    width_mu = sum(traci.lane.getWidth(l) / lane_users[l] for l in lanes)
+                else:
+                    width_mu = sum(traci.lane.getWidth(l) for l in lanes)
+                self.mu[i][mv] = saturation_flow(width_mu, self.cfg)
                 width = sum(traci.lane.getWidth(l) for l in lanes)
-                self.mu[i][mv] = saturation_flow(width, self.cfg)
                 # Physical storage capacity (Phase 1b), from the movement's
                 # ACTUAL edge length -- not catchment_length_m, which is a
                 # sensing-zone constant (200m) unrelated to how long the

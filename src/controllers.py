@@ -29,6 +29,7 @@ from src.hap import (
     greedy_phase,
     movement_weight,
     phase_pressure,
+    saturation_flow,
     storage_aware_mu,
     worst_downstream_occupancy,
 )
@@ -119,19 +120,41 @@ class FixedTime(Controller):
         demand_path = Path(self.net_dir or env.net_dir) / "movement_demand.json"
         demand = json.loads(demand_path.read_text()) if demand_path.exists() else {}
 
+        # fixed_time.webster: "movement" (v2) takes each phase's critical flow
+        # ratio as max over its movements of q_m / mu_m; "lane" uses critical
+        # lanes (Webster 1958): each movement's flow is spread evenly over the
+        # lanes it may use, and a lane's ratio is its total flow over its own
+        # saturation flow, so a lane shared by a turn and a through movement
+        # carries both.
+        mode = (cfg.get("fixed_time") or {}).get("webster", "movement")
+        if mode not in ("movement", "lane"):
+            raise ValueError(f"fixed_time.webster must be movement or lane, got {mode!r}")
+
+        def q_weighted(rec) -> float:
+            rec = rec or {}
+            return rec.get("vph", 0.0) * rec.get("mean_rho", 0.0) / 3600.0
+
         self._durations = {}
         for i in env.intersections:
             phases = env.phases[i]
             mu_i = env.mu[i]
             q_i = demand.get(i, {})
             y_per_phase = []
+            if mode == "lane":
+                lanes_of = env._lane_sets[i]
+                lane_flow: Dict[str, float] = {}
+                for mv in env.movements[i]:
+                    for lane in lanes_of[mv]:
+                        lane_flow[lane] = lane_flow.get(lane, 0.0) + q_weighted(q_i.get(mv)) / len(lanes_of[mv])
+                lane_sat = {lane: saturation_flow(env._traci.lane.getWidth(lane), cfg) for lane in lane_flow}
             for movs in phases:
                 y_phase = 0.0
                 for mv in movs:
-                    rec = q_i.get(mv) or {}
-                    q_veh_h = rec.get("vph", 0.0)
-                    mean_rho_mv = rec.get("mean_rho", 0.0)
-                    q_weighted_s = q_veh_h * mean_rho_mv / 3600.0
+                    if mode == "lane":
+                        for lane in env._lane_sets[i][mv]:
+                            y_phase = max(y_phase, lane_flow[lane] / lane_sat[lane])
+                        continue
+                    q_weighted_s = q_weighted(q_i.get(mv))
                     mu_m = mu_i.get(mv, 1e-6)
                     y_phase = max(y_phase, q_weighted_s / mu_m if mu_m > 0 else 0.0)
                 y_per_phase.append(y_phase)

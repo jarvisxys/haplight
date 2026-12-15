@@ -174,3 +174,53 @@ def test_true_queues_noise_free(cfg, fleet):
                 assert step_true0[i][mv] == pytest.approx(step_true1[i][mv], abs=1e-9), (
                     f"true_queues at eta=1.0 diverged from eta=0.0 for {i}/{mv}"
                 )
+
+
+@pytest.mark.skipif(not NET_DIR.exists(), reason="run scripts/build_nets.py first")
+def test_shared_lane_split_conserves_approach_width(cfg, fleet):
+    """shared_lanes=split: the movements leaving one approach together get
+    exactly the width of the lanes they use (no lane counted twice), and
+    `full` is unchanged (every movement gets its full lane set)."""
+    import copy
+
+    from src.hap import saturation_flow
+
+    cfg_split = copy.deepcopy(cfg)
+    cfg_split["hap"]["saturation_flow"]["shared_lanes"] = "split"
+    env = HAPLightEnv(str(NET_DIR), cfg_split, Fleet.from_config(cfg_split), seed=0, eta=0.0, estimator="area")
+    try:
+        env.reset()
+        width = env._traci.lane.getWidth
+        per_m = cfg["hap"]["saturation_flow"]["per_metre_width"]
+        for i in env.intersections:
+            by_edge: dict = {}
+            for mv, lanes in env._lane_sets[i].items():
+                by_edge.setdefault(mv.split("->")[0], []).append(mv)
+            for _, mvs in by_edge.items():
+                used = {lane for mv in mvs for lane in env._lane_sets[i][mv]}
+                total = sum(env.mu[i][mv] for mv in mvs)
+                assert abs(total - per_m * sum(width(lane) for lane in used)) < 1e-6
+        for i in env.intersections:
+            for mv, lanes in env._lane_sets[i].items():
+                assert env.mu[i][mv] <= saturation_flow(sum(width(lane) for lane in lanes), cfg) + 1e-12
+    finally:
+        env.close()
+
+
+@pytest.mark.skipif(not NET_DIR.exists(), reason="run scripts/build_nets.py first")
+def test_lane_webster_gives_valid_splits(cfg, fleet):
+    import copy
+
+    cfg_lane = copy.deepcopy(cfg)
+    cfg_lane["fixed_time"]["webster"] = "lane"
+    env = HAPLightEnv(str(NET_DIR), cfg_lane, fleet, seed=0, eta=0.0, estimator="area")
+    try:
+        env.reset()
+        ft = FixedTime(env, cfg_lane, fleet)
+        ft.reset()
+        g_min, g_max = cfg["signal"]["min_green_s"], cfg["signal"]["max_green_s"]
+        for i, greens in ft._durations.items():
+            assert len(greens) == len(env.phases[i])
+            assert all(g_min - 1e-9 <= g <= g_max + 1e-9 for g in greens)
+    finally:
+        env.close()
