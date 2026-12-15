@@ -31,6 +31,7 @@ import json
 import multiprocessing as mp
 import os
 import sys
+import tempfile
 from pathlib import Path
 from typing import Dict, List
 
@@ -51,6 +52,7 @@ from src.safety_filter import SafetyFilter, calibrate_threshold  # noqa: E402
 
 SCENARIO_NET = {"s1": "arterial5", "s2": "grid4x4", "s3": "omr4"}
 METRIC_KEYS = ["att", "awt", "aql", "aql_veh", "tp", "pwd"]
+DELAY_KEY = "delay_timeloss"  # only with --tripinfo-delay (G02)
 GRIDLOCK_KEY = "gridlock"  # binary per-episode: env.pending_count() > 0 at truncation
 
 # Phase 5 (PAPER_CHANGELOG P5-1): display name -> src.rl_baselines key.
@@ -198,6 +200,7 @@ class HAPLightRLController(Controller):
 def run_episode(
     controller_name: str, cfg: dict, net_dir: str, seed: int, eta: float,
     policy_state_dict: dict | None, B: float | None, filter_kwargs: dict | None,
+    tripinfo_dir: str | None = None,
 ) -> dict:
     """One episode, one controller. Module-level and picklable so
     multiprocessing (spawn) can call it directly -- matches
@@ -217,6 +220,8 @@ def run_episode(
         # CABP's road queue Q_a; its own seed stream, so the other
         # controllers' noise is unchanged whether or not this is on.
         in_edge_counts=(controller_name == "CABP"),
+        tripinfo_path=(None if tripinfo_dir is None else str(
+            Path(tripinfo_dir) / f"{''.join(c if c.isalnum() else '_' for c in controller_name)}_s{seed}_e{eta}.xml")),
     )
     try:
         if controller_name == "FixedTime":
@@ -274,6 +279,15 @@ def run_episode(
         m[GRIDLOCK_KEY] = 1.0 if env.pending_count() > 0 else 0.0
     finally:
         env.close()
+    if tripinfo_dir is not None:
+        # RESCO's delay metric (fidelity gate G02): mean SUMO timeLoss per
+        # completed trip, from the tripinfo SUMO writes on close.
+        import xml.etree.ElementTree as ET
+
+        trip_file = Path(env.tripinfo_path)
+        losses = [float(t.get("timeLoss")) for t in ET.parse(trip_file).getroot().iter("tripinfo")]
+        m[DELAY_KEY] = float(np.mean(losses)) if losses else float("nan")
+        trip_file.unlink()
     return {"controller": controller_name, "seed": seed, "eta": eta, **m}
 
 
@@ -309,6 +323,8 @@ def main() -> int:
                      help="Phase 5 RL baseline to include, repeatable, e.g. "
                           "--baseline-checkpoint advanced_mplight=results_baselines/<run>/checkpoint.pt "
                           "(keys: " + ", ".join(sorted(BASELINE_DISPLAY.values())) + ", com_mp)")
+    ap.add_argument("--tripinfo-delay", action="store_true",
+                    help="also record mean SUMO timeLoss per trip (RESCO's delay; fidelity gate G02)")
     ap.add_argument("--add-controller", action="append", default=[], choices=["CABP"],
                      help="extra classical controller column, repeatable (decision 0011)")
     args = ap.parse_args()
@@ -378,16 +394,17 @@ def main() -> int:
         controller_names.append(display)
         print(f"Loaded baseline {display} from {path} (iteration {bckpt['iteration']})")
 
+    trip_dir = tempfile.mkdtemp(prefix="haplight_trip_") if args.tripinfo_delay else None
     jobs = []
     for eta in args.etas:
         for seed in args.seeds:
             for name in controller_names:
                 if name in ("HAPLight-RL", "HAPLight-RL (unfiltered)"):
-                    jobs.append((name, cfg, str(net_dir), seed, eta, state_dict, B, filter_kwargs))
+                    jobs.append((name, cfg, str(net_dir), seed, eta, state_dict, B, filter_kwargs, trip_dir))
                 elif name in baseline_states:
-                    jobs.append((name, cfg, str(net_dir), seed, eta, baseline_states[name], None, None))
+                    jobs.append((name, cfg, str(net_dir), seed, eta, baseline_states[name], None, None, trip_dir))
                 else:
-                    jobs.append((name, cfg, str(net_dir), seed, eta, None, None, None))
+                    jobs.append((name, cfg, str(net_dir), seed, eta, None, None, None, trip_dir))
 
     print(f"{len(jobs)} episodes, {n_workers} parallel workers, "
           f"maxtasksperchild=1 (fresh process per episode -- P4c-14/P4c-15)\n")
@@ -396,7 +413,7 @@ def main() -> int:
         raw_results = pool.starmap(run_episode, jobs, chunksize=1)
 
     # results[eta][controller][metric] -> list over seeds, in --seeds order
-    all_keys = METRIC_KEYS + [GRIDLOCK_KEY]
+    all_keys = METRIC_KEYS + [GRIDLOCK_KEY] + ([DELAY_KEY] if args.tripinfo_delay else [])
     results: Dict[float, Dict[str, Dict[str, List[float]]]] = {
         eta: {name: {k: [] for k in all_keys} for name in controller_names} for eta in args.etas
     }
@@ -409,6 +426,7 @@ def main() -> int:
                     results[eta][name][k].append(m[k])
                 print(f"eta={eta:.1f} seed={seed} {name:<12} " +
                       " ".join(f"{k}={m[k]:.2f}" for k in METRIC_KEYS) +
+                      (f" delay={m[DELAY_KEY]:.2f}" if args.tripinfo_delay else "") +
                       (f"  GRIDLOCK" if m[GRIDLOCK_KEY] else ""))
 
     def paired_block(eta: float, reference: str, label: str) -> dict:
