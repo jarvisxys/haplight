@@ -1,1 +1,1 @@
-g01r	uv run python -m scripts.reward_gate --workers 16 --out /scratch/user6/haplight/runs/G01r
+g01r_gate	uv run python -m scripts.reward_gate --workers 16 --out /scratch/user6/haplight/runs/G01r/episodes.csv

@@ -155,12 +155,15 @@ def main() -> int:
     jobs = [(sc, c, sd, eta, cfg) for sc in args.scenarios for eta in args.etas
             for sd in args.seeds for c in args.controllers]
     ctx = mp.get_context("spawn")
+    # --out is the episodes CSV file; check it before spending the episodes.
+    out = Path(args.out)
+    if out.is_dir() or out.suffix != ".csv":
+        raise SystemExit(f"--out must be a .csv file path, got {out}")
+    out.parent.mkdir(parents=True, exist_ok=True)
     n_workers = max(1, min(args.workers, len(jobs)))
     with ctx.Pool(processes=n_workers, maxtasksperchild=1) as pool:
         rows = pool.starmap(episode_job, jobs, chunksize=1)
 
-    out = Path(args.out)
-    out.parent.mkdir(parents=True, exist_ok=True)
     with out.open("w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(rows[0]))
         w.writeheader()
