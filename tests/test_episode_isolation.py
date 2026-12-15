@@ -90,6 +90,7 @@ SCRIPTS_WITH_PER_EPISODE_POOLS = [
     "scripts/reward_gate.py",
     "scripts/h1_dose_response.py",
     "scripts/movement_discharge.py",
+    "scripts/link_state_check.py",
 ]
 
 

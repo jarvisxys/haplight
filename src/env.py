@@ -122,6 +122,9 @@ class HAPLightEnv:
         sublane_simulation: bool = True,
         advanced_mp_running_demand: bool = False,
         in_edge_counts: bool = False,
+        route_file: Optional[str] = None,
+        tripinfo_path: Optional[str] = None,
+        preserve_link_states: bool = False,
     ):
         self.net_dir = Path(net_dir)
         self.cfg = cfg
@@ -146,6 +149,21 @@ class HAPLightEnv:
         # seed stream, so turning it on leaves every other channel's noise,
         # and every existing run, bit-identical.
         self.in_edge_counts = in_edge_counts
+        # Opt-in, default None (the sumocfg's own routes). Benchmarks that
+        # ship one route file per episode (RESCO, fidelity gate G02) pass it
+        # here; SUMO's -r replaces the sumocfg's route-files.
+        self.route_file = route_file
+        # Opt-in: SUMO tripinfo XML (per-trip timeLoss, RESCO's delay metric),
+        # written when the simulation closes.
+        self.tripinfo_path = tripinfo_path
+        # Opt-in, default False (every existing result keeps its pipeline).
+        # False: a phase's links are all set to priority 'G', everything else
+        # 'r' -- permissive turns ('g') then do not yield to opposing priority
+        # streams, and always-allowed links ('s', right on red) wait for a
+        # phase. True: the green string is the net program's own phase state,
+        # so 'g' yields and 's' stays 's' (yellow: G/g -> y; all-red keeps 's').
+        self.preserve_link_states = preserve_link_states
+        self._phase_orig_state: Dict[str, List[str]] = {}
         self._lane_max_speed: Dict[str, float] = {}
         self._lane_to_edge: Dict[str, str] = {}  # P5-2: lane -> its OWN edge
         self._advanced_mp_radius: Dict[str, float] = {}  # edge -> subscribeContext radius
@@ -311,6 +329,10 @@ class HAPLightEnv:
             # laneChangeModel="LC2013" run through this same code path for
             # an apples-to-apples timing comparison.
             cmd += ["--lateral-resolution", str(self.lateral_resolution_m)]
+        if self.route_file is not None:
+            cmd += ["-r", str(self.route_file)]
+        if self.tripinfo_path is not None:
+            cmd += ["--tripinfo-output", str(self.tripinfo_path)]
         self._traci.start(cmd)
         self._started = True
         self._context_results_valid = False
@@ -401,6 +423,7 @@ class HAPLightEnv:
             logics = traci.trafficlight.getAllProgramLogics(i)
             prog = logics[0]
             phi: List[List[str]] = []
+            orig_states: List[str] = []
             seen_keys = set()
             for ph in prog.phases:
                 state = ph.state
@@ -421,7 +444,9 @@ class HAPLightEnv:
                     continue
                 seen_keys.add(key)
                 phi.append(seen_mv)
+                orig_states.append(state)
             self.phases[i] = phi
+            self._phase_orig_state[i] = orig_states
             self.movements[i] = sorted({mv for movs in phi for mv in movs})
 
             mv_phases: Dict[str, List[int]] = {}
@@ -574,6 +599,11 @@ class HAPLightEnv:
     # -- phase/state helpers ----------------------------------------------
 
     def _phase_state_string(self, i: str, phase_idx: int, char: str = "G") -> str:
+        if self.preserve_link_states:
+            orig = self._phase_orig_state[i][phase_idx]
+            if char == "G":
+                return orig
+            return "".join(char if c in "Gg" else c for c in orig)
         n_links = len(self._link_mv[i])
         chars = ["r"] * n_links
         movs = set(self.phases[i][phase_idx])
@@ -583,6 +613,8 @@ class HAPLightEnv:
         return "".join(chars)
 
     def _all_red_string(self, i: str) -> str:
+        if self.preserve_link_states:
+            return "".join("s" if c == "s" else "r" for c in self._phase_orig_state[i][0])
         return "r" * len(self._link_mv[i])
 
     # -- step ---------------------------------------------------------------
@@ -714,6 +746,12 @@ class HAPLightEnv:
             if vtype_id == name or vtype_id.startswith(name + "_od"):
                 cls = name
                 break
+        else:
+            # SUMO's built-in passenger type, used by homogeneous benchmark
+            # nets (RESCO grid4x4/arterial4x4, the fidelity gate). Never
+            # appears in this study's own nets, which define every vType.
+            if vtype_id == "DEFAULT_VEHTYPE" and "car" in self.fleet.names:
+                cls = "car"
         self._vtype_class_cache[vtype_id] = cls
         return cls
 
