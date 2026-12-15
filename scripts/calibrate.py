@@ -320,7 +320,11 @@ class SaturationRun:
         if x_true <= 0:
             return float("nan")
         area = occupied_area(self.fleet, counts)
-        return weighted_queue_from_area(self.fleet, area) / x_true
+        # Against the minimax a_bar* explicitly: Lemma 1's support and
+        # derive_design_constants (a_bar_cal = a_bar* x median) are both stated
+        # for a_bar*. The default (fleet.a_bar) is the config's calibrated value
+        # when one is set, which made the derived suggestion wrong (E0 fix).
+        return weighted_queue_from_area(self.fleet, area, a_bar=self.fleet.a_bar_star) / x_true
 
     def _summarise(self, types: List[str], seconds: float) -> Dict[str, float]:
         """Discharge rate in three unit systems -- the heart of C2."""

@@ -23,7 +23,7 @@ def _src(rel: str) -> str:
 
 def test_calibrate_demand_writes_config_only_on_request():
     src = _src("scripts/calibrate_demand.py")
-    calls = [m.start() for m in re.finditer(r"^\s+write_back_config\(config_path, results\)", src, flags=re.M)]
+    calls = [m.start() for m in re.finditer(r"^\s+write_back_config\(config_path, results\)", src, flags=re.MULTILINE)]
     assert len(calls) == 1, "expected exactly one write_back_config call site"
     guard = src.rfind("if args.write_config:", 0, calls[0])
     assert guard != -1 and calls[0] - guard < 80, "write_back_config must sit directly under `if args.write_config:`"
@@ -32,7 +32,7 @@ def test_calibrate_demand_writes_config_only_on_request():
 
 def test_calibrate_estimator_installs_only_on_request():
     src = _src("scripts/calibrate_estimator.py")
-    calls = [m.start() for m in re.finditer(r"^\s+install\(sk, ", src, flags=re.M)]
+    calls = [m.start() for m in re.finditer(r"^\s+install\(sk, ", src, flags=re.MULTILINE)]
     assert len(calls) == 1, "expected exactly one install() call site"
     guard = src.rfind("if args.install:", 0, calls[0])
     assert guard != -1 and calls[0] - guard < 60, "install() must sit directly under `if args.install:`"
@@ -73,3 +73,19 @@ def test_calibrate_c2_aggregates_seed_means():
     assert [r["veh_per_s"] for r in out["rows"]] == [1.5, 3.5]
     assert out["summary"]["hcm_pcu_per_s"]["cv_pct"] == 0.0
     assert out["a5_supported"] and all(out["a5_supported_per_seed"].values())
+
+
+def test_c1_ratio_is_against_minimax_a_bar():
+    """C1 measures the minimax estimator of Lemma 1, independent of the
+    config's calibrated a_bar (fleet.a_bar_calibrated)."""
+    from scripts import calibrate
+    from src.hap import Fleet, occupied_area, weighted_queue_from_counts
+
+    cfg = yaml.safe_load((REPO / "configs" / "default.yaml").read_text())
+    fleet = Fleet.from_config(cfg, weight_scheme="hcm")
+    assert fleet.a_bar != fleet.a_bar_star, "test needs a calibrated a_bar in the config"
+    run = calibrate.SaturationRun.__new__(calibrate.SaturationRun)
+    run.fleet = fleet
+    counts = {"twowheeler": 6.0, "car": 3.0, "bus": 1.0}
+    expected = occupied_area(fleet, counts) / fleet.a_bar_star / weighted_queue_from_counts(fleet, counts)
+    assert abs(run._area_ratio(counts) - expected) < 1e-12
