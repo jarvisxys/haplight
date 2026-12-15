@@ -30,7 +30,9 @@ the reason is recorded in a decision record (plan rule).
 ## Methods
 
 - Classical anchors (no training): MaxPressure (anchor of every ratio), SOTL, GreedyHAP and
-  CABP. With homogeneous traffic HAP differs from MP only through μ.
+  CABP. With homogeneous traffic HAP still differs from MP through μ and through the area
+  estimator (x̂ from occupied area / ā, where MP counts halting vehicles); see the wiring
+  notes below.
 - Learned, each at the study's own budget, settings and reward (decision 0009): MPLight,
   PressLight, CoLight, Advanced-MPLight, IPPO, Com-MP and HAPLight-RL (CAS). One training
   seed per (method, map) for the gate.
@@ -54,7 +56,11 @@ approximate because they are read off a figure.
    first 5 iterations (the curve moves). Com-MP is exempt from this check if its actor-valid
    fraction is below 5 % (decision 0011), and that fraction is reported.
 2. **Ranking.** Let r = median over the 20 evaluation files of the method's delay divided by
-   MaxPressure's delay on the same file. The method passes if r ≤ r_pub + 0.15.
+   MaxPressure's delay on the same file. The method passes if r ≤ r_pub + 0.15. A file on
+   which the method ends in deadlock or with unserved demand (decision 0014 definitions)
+   counts as r = +∞ for that file, because its delay covers only the trips that got through.
+   A file on which MaxPressure itself fails either way is dropped for every method and
+   reported. Throughput and both end-state counts are reported beside every ratio.
 3. A method passes the gate if it passes 1 and 2 on both maps.
 4. Failure leads to a diagnosis and a fix of the port, and the gate is re-run for that
    method, with the fix in a decision record. A method that still fails is dropped from the
@@ -137,10 +143,12 @@ RESCO's own pressure definition would give about 42.5 s).
 - `evaluate_policy.py --tripinfo-delay` records mean timeLoss per episode; PressLight and IPPO
   checkpoints are now accepted (`--baseline-checkpoint presslight=… / ippo=…`). Smoke run on
   file 1302 (untrained policies): every controller runs; MP 46.35 s, CABP 41.44 s.
-- **Open item (rule):** delay counts completed trips only, so a gridlocked policy can show a
+- **Settled (rule 2):** delay counts completed trips only, so a gridlocked policy can show a
   low delay (an untrained PressLight: 11.4 s over 132 trips, gridlocked). Proposed: an
   evaluation file on which the method gridlocks (insertion backlog at the end) counts as a
-  ratio of +∞ for that file, and throughput is reported beside every ratio.
+  ratio of +∞ for that file, and throughput is reported beside every ratio. Adopted in rule 2
+  with the decision-0014 end states (deadlock or unserved demand), the same worst-rank logic
+  as the E1 draft.
 - With homogeneous traffic GreedyHAP still differs from MP through the area estimator (HAP
   uses x̂ from occupied area / ā, MP uses counts), not only through μ: 57.2 vs 46.4 s on file
-  1302. The anchors' description above needs this correction before tagging.
+  1302. The anchors' description above now says so.
