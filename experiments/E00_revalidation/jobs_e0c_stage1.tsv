@@ -1,0 +1,2 @@
+e0c_k_s1	uv run python -m scripts.calibrate_demand --scenario s1 --extra-seeds 4 --workers 12 --out /scratch/user6/haplight/runs/e0c/capacity_s1.json
+e0c_k_s2	uv run python -m scripts.calibrate_demand --scenario s2 --extra-seeds 4 --workers 12 --out /scratch/user6/haplight/runs/e0c/capacity_s2.json
