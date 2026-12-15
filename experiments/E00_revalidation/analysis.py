@@ -169,7 +169,8 @@ def r5_r6_occupancy(root: Path, cfg: dict) -> dict:
 
 def main(root: Path) -> int:
     cfg = yaml.safe_load((ROOT / "configs" / "default.yaml").read_text())
-    report = {"r1_capacity": r1_capacity(root, cfg), **r1_c1c2(root, cfg), "r2_abar": r2_abar(root),
+    c1c2 = r1_c1c2(root, cfg) if (root / "c1c2").exists() else {"c1c2": "not run (E0b)"}
+    report = {"r1_capacity": r1_capacity(root, cfg), **c1c2, "r2_abar": r2_abar(root),
               "r4_filter_B": r4_filter(root), **r5_r6_occupancy(root, cfg)}
     text = json.dumps(report, indent=2, default=float)
     (root / "e0_report.json").write_text(text)
