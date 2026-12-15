@@ -1,6 +1,15 @@
 #!/usr/bin/env bash
 # Copy the committed HEAD to the server (uncommitted changes are NOT sent).
 source "$(dirname "$0")/_common.sh"
+# The repo is deleted and re-extracted, so a running job that spawns a worker or reads nets/
+# meanwhile can fail. Refuse while any haplight session runs, unless --force (only when the
+# code and nets the jobs use are unchanged).
+if [ "${1:-}" != "--force" ]; then
+  running=$(rsh "screen -ls | grep -c '\.haplight_'" || true)
+  if [ "${running:-0}" != "0" ]; then
+    echo "refusing: $running haplight session(s) running (use --force if their code is unchanged)"; exit 1
+  fi
+fi
 rev=$(git -C "$ROOT" -c safe.directory='*' rev-parse --short HEAD)
 dirty=$(git -C "$ROOT" -c safe.directory='*' status --porcelain --untracked-files=no | wc -l)
 [ "$dirty" -eq 0 ] || echo "warning: uncommitted changes are not sent (HEAD=$rev)"
