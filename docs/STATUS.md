@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-15 (evening: E5 running on the server, decision 0007, G01)
+Last updated: 2026-12-15 (evening: E5 on the server, G01 passed, E2 running on the laptop)
 
 ## Where things stand
 - v3 plan approved: `docs/plan/HAPLight_v3_Research_Plan.pdf`.
@@ -207,8 +207,22 @@ Last updated: 2026-12-15 (evening: E5 running on the server, decision 0007, G01)
   New form `total_queue_unique`. **G01 reward gate** pre-registered (tag `prereg-G01`,
   `experiments/G01_reward_gate/`): 9 controllers, S1/S2, eta 0/0.6, seeds 7000-7004, all forms
   scored on the same episodes; total_queue stays if rho(return, -AQL) >= 0.9 in every cell,
-  otherwise switch to total_queue_unique and re-run E5 (author told first). Running on the
-  laptop, output `results/G01/`.
+  otherwise switch to total_queue_unique and re-run E5 (author told first).
+- **Decision 0008 (fixed):** `Pool.starmap` without `chunksize` batched several episodes per
+  worker despite `maxtasksperchild=1` (hit `evaluate_policy.py`, so P01 and E5 evaluations).
+  Checked bit-identical against fresh processes (env and RL paths), so no numbers change.
+  All pools now pass `chunksize=1`; the isolation test enforces it.
+- **G01 done (decision 0009): keep `total_queue`, E5 stands** (min rho 0.967; the 1.76x
+  double count does not reorder controllers). Side findings: AQL and ATT rank controllers
+  differently (rho 0.51 on S1: FixedTime has the best ATT but high AQL), so the RL reward is
+  queue-aligned, not ATT-aligned; ATT is censored in gridlocked episodes (report with gridlock
+  counts and medians). Open for the author: report AQL beside ATT as a primary in E1.
+- `build_nets.py --surge` (E4's 15-min surge from `demand.surge`; default builds unchanged).
+- **E2 (H1 dose-response) running on the laptop** (tag `prereg-E02`, S2, dispersion 0-1,
+  MP / GreedyHAP / FixedTime, count estimator, eta 0 primary, seeds 8000-8019, 600 episodes,
+  `results/E02/`). Then `experiments/E02_h1_dose_response/analysis.py results/E02/episodes.csv`.
+- E5 is slower than estimated: S2 jobs about 12.5 min per iteration (about 8 h each), so the
+  grid needs about 30 h (ends around 2026-12-16 evening).
 
 ## Next steps (plan Sec. 15)
 1. ~~Fix the stale first observation after `reset()` under libsumo~~ (done 2026-11-04).
