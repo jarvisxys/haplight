@@ -966,6 +966,20 @@ def omr_od_weights(nodes, od_pairs, edges, stub_lanes, axis, inbound_share: floa
     return [x * n_entries / total for x in w]
 
 
+def omr_od_setup(cfg: dict, fleet: Fleet, layout, dispersion: float):
+    """S3 OD set, shared by build_omr and scripts/calibrate_demand.py: every
+    entry to every exit except its own stub (no U-turns), lane-gravity and
+    directional weights. Returns (od_pairs, path_nodes_list, path_edges_list,
+    fractions, od_shares, od_weights)."""
+    nodes, edges, _lanes, entry_edges, exit_edges, stub_lanes, axis = layout
+    od_pairs = [(e, x) for e in entry_edges for x in exit_edges if edges[e][0] != edges[x][1]]
+    path_nodes_list, path_edges_list, fractions = classify_od_pairs(nodes, edges, od_pairs)
+    od_weights = omr_od_weights(nodes, od_pairs, edges, stub_lanes, axis,
+                                cfg["scenarios"]["s3_omr"]["inbound_share"])
+    od_shares = od_class_shares(fleet, fractions, dispersion)
+    return od_pairs, path_nodes_list, path_edges_list, fractions, od_shares, od_weights
+
+
 def _edges_xml_lanes(edges, lanes, width: float, speed: float) -> str:
     rows = [
         f'  <edge id="{eid}" from="{a}" to="{b}" numLanes="{lanes[eid]}" '
@@ -986,18 +1000,16 @@ def build_omr(cfg: dict, outdir: Path, lefthand: bool, demand_scale: float,
     outdir.mkdir(parents=True, exist_ok=True)
     if extract_path.resolve() != (outdir / "osm_extract.json").resolve():
         (outdir / "osm_extract.json").write_text(extract_path.read_text())
-    nodes, edges, lanes, entry_edges, exit_edges, stub_lanes, axis = omr_layout(cfg, extract)
+    layout = omr_layout(cfg, extract)
+    nodes, edges, lanes, entry_edges, exit_edges, stub_lanes, axis = layout
     net_path = outdir / f"{S3_NET_NAME}.net.xml"
     netconvert_build(outdir, _nodes_xml(nodes),
                      _edges_xml_lanes(edges, lanes, s3["lane_width_m"], s3["speed_ms"]),
                      net_path, lefthand, ["--tls.layout", s3["tls_layout"]])
 
-    # every entry to every exit except its own stub (no U-turns)
-    od_pairs = [(e, x) for e in entry_edges for x in exit_edges if edges[e][0] != edges[x][1]]
-    path_nodes_list, path_edges_list, fractions = classify_od_pairs(nodes, edges, od_pairs)
-    od_weights = omr_od_weights(nodes, od_pairs, edges, stub_lanes, axis, s3["inbound_share"])
     fleet = Fleet.from_config(cfg)
-    od_shares = od_class_shares(fleet, fractions, composition_dispersion)
+    od_pairs, path_nodes_list, path_edges_list, fractions, od_shares, od_weights = omr_od_setup(
+        cfg, fleet, layout, composition_dispersion)
     route_path = outdir / f"{S3_NET_NAME}.rou.xml"
     route_path.write_text(_routes_xml(fleet, cfg, od_pairs, od_shares, base_veh_per_hour,
                                       demand_scale, surge, od_weights))

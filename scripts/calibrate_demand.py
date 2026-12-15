@@ -61,10 +61,13 @@ from scripts.build_nets import (  # noqa: E402
     _routes_xml,
     _sumocfg_xml,
     _vtype_distribution_xml,
+    S3_NET_NAME,
     build_topology,
     classify_od_pairs,
     netconvert_build,
     od_class_shares,
+    omr_layout,
+    omr_od_setup,
 )
 from src import metrics  # noqa: E402
 from src.controllers import GreedyHAP  # noqa: E402
@@ -90,6 +93,7 @@ SCENARIOS = {
     "s1_arterial": "arterial5",
     "s2_grid": "grid4x4",
 }
+S3_KEY = "s3_omr"  # decision 0010; own topology and weighted OD set (build_nets.omr_od_setup)
 
 
 # --------------------------------------------------------------------------
@@ -283,7 +287,7 @@ def _routes_xml_staggered(
 def _write_run(
     name: str, net_path: Path, fleet: Fleet, cfg: dict, od_pairs, od_shares,
     scale: float, rundir: Path, base_veh_per_hour: float = DEFAULT_BASE_VEH_PER_HOUR,
-    stagger: bool = False,
+    stagger: bool = False, od_weights: Optional[List[float]] = None,
 ) -> Path:
     """One (scale, seed) combination gets its OWN directory containing
     exactly one .rou.xml/.sumocfg -- HAPLightEnv._find_sumocfg() globs for a
@@ -301,8 +305,11 @@ def _write_run(
     _routes_xml_staggered's docstring -- avoids the cold-start surge
     artifact from many simultaneous-begin OD-pair flows."""
     rundir.mkdir(parents=True, exist_ok=True)
-    gen = _routes_xml_staggered if stagger else _routes_xml
-    routes_xml = gen(fleet, cfg, od_pairs, od_shares, base_veh_per_hour, scale)
+    if stagger:
+        routes_xml = _routes_xml_staggered(fleet, cfg, od_pairs, od_shares, base_veh_per_hour, scale)
+    else:
+        routes_xml = _routes_xml(fleet, cfg, od_pairs, od_shares, base_veh_per_hour, scale,
+                                 od_weights=od_weights)
     route_path = rundir / f"{name}.rou.xml"
     route_path.write_text(routes_xml)
     cfg_path = rundir / f"{name}.sumocfg"
@@ -444,6 +451,7 @@ def sweep_capacity(
     scale_grid: List[float], episode_s: float, extra_seeds: int,
     topology: Optional[Tuple] = None, name: Optional[str] = None,
     base_veh_per_hour: float = DEFAULT_BASE_VEH_PER_HOUR, workers: int = 6,
+    od_setup: Optional[Tuple] = None,
 ) -> dict:
     """`topology`/`name`, when given (PAPER_CHANGELOG P4c-16, Bengaluru),
     bypass `_prepare_net`'s synthetic-grid-only lookup entirely -- pass
@@ -463,8 +471,14 @@ def sweep_capacity(
         name = SCENARIOS[scenario_key]
         nodes, edges, entry_edges, exit_edges, net_path = _prepare_net(scenario_key, cfg, nets_dir, workdir)
     dispersion = cfg["demand"].get("composition_dispersion", 0.5)
-    od_pairs, _, _, _, od_shares = _od_setup(cfg, fleet, nodes, edges, entry_edges, exit_edges, dispersion)
-    n_od = len(od_pairs)
+    if od_setup is not None:
+        # S3: weighted OD set; offered volume scales with the weight sum (= entries)
+        od_pairs, od_shares, od_weights = od_setup
+        n_od = float(sum(od_weights))
+    else:
+        od_pairs, _, _, _, od_shares = _od_setup(cfg, fleet, nodes, edges, entry_edges, exit_edges, dispersion)
+        od_weights = None
+        n_od = len(od_pairs)
 
     cfg_run = copy.deepcopy(cfg)
     cfg_run["demand"]["episode_length_s"] = episode_s
@@ -475,7 +489,8 @@ def sweep_capacity(
     # Pass 1: 1 seed across the full grid
     pass1 = []
     jobs = [("capacity", _write_run(name, net_path, fleet, cfg_run, od_pairs, od_shares, scale,
-                                    workdir / f"{name}_s{scale}_seed0", base_veh_per_hour), cfg_run, fleet, 0)
+                                    workdir / f"{name}_s{scale}_seed0", base_veh_per_hour,
+                                    od_weights=od_weights), cfg_run, fleet, 0)
             for scale in scale_grid]
     for scale, r in zip(scale_grid, run_isolated(jobs, workers)):
         offered = offered_veh_h(scale, n_od, base_veh_per_hour)
@@ -498,7 +513,9 @@ def sweep_capacity(
     for idx in range(knee_idx, len(scale_grid)):
         scale = scale_grid[idx]
         for seed in range(1, 1 + extra_seeds):
-            rundir = _write_run(name, net_path, fleet, cfg_run, od_pairs, od_shares, scale, workdir / f"{name}_s{scale}_seed{seed}", base_veh_per_hour)
+            rundir = _write_run(name, net_path, fleet, cfg_run, od_pairs, od_shares, scale,
+                                workdir / f"{name}_s{scale}_seed{seed}", base_veh_per_hour,
+                                od_weights=od_weights)
             keys.append(idx)
             jobs.append(("capacity", rundir, cfg_run, fleet, seed))
     for idx, r in zip(keys, run_isolated(jobs, workers) if jobs else []):
@@ -525,7 +542,8 @@ def sweep_capacity(
     # at scale_nominal, at the SCENARIO's actual configured episode length
     # (not the sweep's shortened one).
     full_cfg = copy.deepcopy(cfg)
-    rundir = _write_run(name, net_path, fleet, full_cfg, od_pairs, od_shares, scale_nominal, workdir / f"{name}_nominal_check", base_veh_per_hour)
+    rundir = _write_run(name, net_path, fleet, full_cfg, od_pairs, od_shares, scale_nominal,
+                        workdir / f"{name}_nominal_check", base_veh_per_hour, od_weights=od_weights)
     nominal_r = run_isolated([("capacity", rundir, full_cfg, fleet, 0)], 1)[0]
     episode_h = full_cfg["demand"]["episode_length_s"] / 3600.0
     print(
@@ -742,7 +760,8 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", default="configs/default.yaml")
     ap.add_argument("--nets", default="nets")
-    ap.add_argument("--scenario", choices=["s1", "s2", "bengaluru", "all"], default="all")
+    ap.add_argument("--scenario", choices=["s1", "s2", "s3", "bengaluru", "all"], default="all",
+                    help="all = s1 and s2; s3 = Old Madras Road (decision 0010)")
     ap.add_argument("--bengaluru-net", default="nets/bengaluru/bengaluru.net.xml")
     ap.add_argument("--quick", action="store_true", help="coarse grid, short episodes -- smoke test only")
     ap.add_argument(
@@ -799,6 +818,27 @@ def main() -> int:
             print(f"\nBengaluru corridor capacity: {result['capacity_veh_per_h']:.1f} veh/h")
             print(f"  scale_nominal={result['scale_nominal']:.4f} (v/c~0.85)")
             print(f"  scale_surge={result['scale_surge']:.4f} (v/c~1.05)")
+            return 0
+
+        if args.scenario == "s3":
+            layout = omr_layout(cfg, json.loads((nets_dir / S3_NET_NAME / "osm_extract.json").read_text()))
+            net_path = nets_dir / S3_NET_NAME / f"{S3_NET_NAME}.net.xml"
+            if not net_path.exists():
+                raise FileNotFoundError(f"{net_path} missing -- run scripts/build_nets.py --scenario s3 first")
+            od_pairs, _, _, _, od_shares, od_weights = omr_od_setup(
+                cfg, fleet, layout, cfg["demand"].get("composition_dispersion", 0.5))
+            nodes, edges, _l, entry_edges, exit_edges, _sl, _ax = layout
+            results = {S3_KEY: sweep_capacity(
+                S3_KEY, cfg, fleet, nets_dir, workdir, scale_grid, episode_s, args.extra_seeds,
+                topology=(nodes, edges, entry_edges, exit_edges, net_path), name=S3_NET_NAME,
+                workers=args.workers, od_setup=(od_pairs, od_shares, od_weights))}
+            if args.out:
+                out = Path(args.out)
+                out.parent.mkdir(parents=True, exist_ok=True)
+                out.write_text(json.dumps({"scale_grid": scale_grid, "episode_s": episode_s,
+                                           "extra_seeds": args.extra_seeds, "results": results}, indent=2))
+                print(f"\nWritten {out}")
+            print("\nRead-only: configs/default.yaml not changed (use a decision record).")
             return 0
 
         scenario_keys = []
