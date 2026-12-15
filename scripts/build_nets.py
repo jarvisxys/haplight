@@ -170,7 +170,8 @@ def _edges_xml(
 
 
 def netconvert_build(
-    workdir: Path, nodes_xml: str, edges_xml: str, out_net: Path, lefthand: bool
+    workdir: Path, nodes_xml: str, edges_xml: str, out_net: Path, lefthand: bool,
+    extra_args: Optional[List[str]] = None,
 ) -> None:
     (workdir / "n.nod.xml").write_text(nodes_xml)
     (workdir / "n.edg.xml").write_text(edges_xml)
@@ -182,6 +183,7 @@ def netconvert_build(
         "--no-turnarounds", "true",
         "--tls.default-type", "static",
         "--lefthand", "true" if lefthand else "false",
+        *(extra_args or []),
     ]
     res = subprocess.run(cmd, capture_output=True, text=True)
     if res.returncode != 0 or not out_net.exists():
@@ -683,6 +685,7 @@ def _routes_xml(
     base_veh_per_hour: float,
     demand_scale: float,
     surge: Optional[dict] = None,
+    od_weights: Optional[List[float]] = None,
 ) -> str:
     episode_s = cfg["demand"]["episode_length_s"]
 
@@ -700,9 +703,10 @@ def _routes_xml(
     for begin, end, mult in demand_segments(episode_s, surge):
         vph = base_veh_per_hour * mult * demand_scale
         for k, (entry, exit_) in enumerate(od_pairs):
+            od_vph = vph if od_weights is None else vph * od_weights[k]
             flows.append(
                 f'  <flow id="f{fid}" type="fleet_od{k}" from="{entry}" to="{exit_}" '
-                f'begin="{begin}" end="{end}" vehsPerHour="{vph:.2f}" '
+                f'begin="{begin}" end="{end}" vehsPerHour="{od_vph:.2f}" '
                 f'departPos="base" departSpeed="max" departLane="best"/>'
             )
             fid += 1
@@ -753,6 +757,7 @@ def compute_movement_demand(
     demand_scale: float,
     surge: Optional[dict] = None,
     episode_s: float = 3600.0,
+    od_weights: Optional[List[float]] = None,
 ) -> Dict[str, Dict[str, dict]]:
     """{intersection_node_id: {"in_edge->out_edge": {"vph": ..., "mean_rho": ...}}}.
 
@@ -774,9 +779,11 @@ def compute_movement_demand(
 
     vph_acc: Dict[str, Dict[str, float]] = {}
     rho_vph_acc: Dict[str, Dict[str, float]] = {}
-    for path_nodes, path_edges, shares in zip(path_nodes_list, path_edges_list, od_shares):
+    weights = od_weights if od_weights is not None else [1.0] * len(od_shares)
+    for path_nodes, path_edges, shares, wk in zip(path_nodes_list, path_edges_list, od_shares, weights):
         if path_edges is None:
             continue
+        od_vph = avg_vph * wk
         od_mean_rho = sum(rho[v] * shares[v] for v in shares)
         for k in range(1, len(path_edges)):
             node = path_nodes[k]
@@ -784,9 +791,9 @@ def compute_movement_demand(
                 continue
             mv = f"{path_edges[k - 1]}->{path_edges[k]}"
             vph_acc.setdefault(node, {})
-            vph_acc[node][mv] = vph_acc[node].get(mv, 0.0) + avg_vph
+            vph_acc[node][mv] = vph_acc[node].get(mv, 0.0) + od_vph
             rho_vph_acc.setdefault(node, {})
-            rho_vph_acc[node][mv] = rho_vph_acc[node].get(mv, 0.0) + avg_vph * od_mean_rho
+            rho_vph_acc[node][mv] = rho_vph_acc[node].get(mv, 0.0) + od_vph * od_mean_rho
 
     demand: Dict[str, Dict[str, dict]] = {}
     for node, mvs in vph_acc.items():
@@ -889,6 +896,127 @@ def build_scenario(
     )
 
 
+S3_NET_NAME = "omr4"
+
+
+def omr_layout(cfg: dict, extract: dict):
+    """S3 nodes/edges from the OSM extract (decision 0010). Returns
+    (nodes, edges, lanes_per_edge, entry_edges, exit_edges, stub_lanes, axis):
+    signal nodes n0..n3 at their real (equirectangular) positions, two-way
+    arterial links between consecutive junctions, an arterial stub beyond each
+    end and one stub per cross arm at the arm's real bearing."""
+    s3 = cfg["scenarios"]["s3_omr"]
+    js = extract["junctions"]
+    nodes: Dict[str, Tuple[float, float, str]] = {}
+    edges: Dict[str, Tuple[str, str]] = {}
+    lanes: Dict[str, int] = {}
+    entry_edges: List[str] = []
+    exit_edges: List[str] = []
+    stub_lanes: Dict[str, int] = {}
+    art_lanes = min(min(j["arterial_lanes_osm"]) for j in js)
+
+    def add_pair(a: str, b: str, n_lanes: int) -> None:
+        for u, v in ((a, b), (b, a)):
+            edges[f"{u}_{v}"] = (u, v)
+            lanes[f"{u}_{v}"] = n_lanes
+
+    def add_stub(nid: str, brg: float, length: float, n_lanes: int) -> None:
+        sid = f"stub{len(stub_lanes)}"
+        x0, y0, _ = nodes[nid]
+        r = math.radians(brg)
+        nodes[sid] = (x0 + length * math.sin(r), y0 + length * math.cos(r), "priority")
+        add_pair(nid, sid, n_lanes)
+        entry_edges.append(f"{sid}_{nid}")
+        exit_edges.append(f"{nid}_{sid}")
+        stub_lanes[sid] = n_lanes
+
+    for k, j in enumerate(js):
+        nodes[f"n{k}"] = (j["x"], j["y"], "traffic_light")
+    for k in range(len(js) - 1):
+        add_pair(f"n{k}", f"n{k + 1}", art_lanes)
+    add_stub("n0", js[0]["axis_bearing"] + 180.0, s3["arterial_stub_m"], art_lanes)
+    for k, j in enumerate(js):
+        for arm in j["cross_arms"]:
+            tag = arm.get("lanes_tag")
+            n_l = max(1, int(tag) // 2) if tag else int(s3["cross_lanes_default"])
+            add_stub(f"n{k}", arm["bearing"], s3["cross_stub_m"], n_l)
+    last = len(js) - 1
+    add_stub(f"n{last}", js[last]["axis_bearing"], s3["arterial_stub_m"], art_lanes)
+    ax = math.atan2(js[last]["x"] - js[0]["x"], js[last]["y"] - js[0]["y"])
+    axis = (math.sin(ax), math.cos(ax))  # unit vector, west -> east along the corridor
+    return nodes, edges, lanes, entry_edges, exit_edges, stub_lanes, axis
+
+
+def omr_od_weights(nodes, od_pairs, edges, stub_lanes, axis, inbound_share: float,
+                   neutral_m: float = 50.0) -> List[float]:
+    """Lane-gravity OD weights (entry lanes x exit lanes) times the AM-peak
+    directional factor: 2*s for trips heading west along the corridor (to the
+    city), 2*(1-s) heading east, 1 when the trip does not move along it (a
+    crossing at one junction). Normalised to sum to the number of entries, so
+    the base demand per entry equals S1's and S2's (one OD per entry there)."""
+    w = []
+    for entry, exit_ in od_pairs:
+        a = edges[entry][0]
+        b = edges[exit_][1]
+        disp = ((nodes[b][0] - nodes[a][0]) * axis[0] + (nodes[b][1] - nodes[a][1]) * axis[1])
+        d = 1.0 if abs(disp) < neutral_m else (2 * inbound_share if disp < 0 else 2 * (1 - inbound_share))
+        w.append(stub_lanes[a] * stub_lanes[b] * d)
+    n_entries = len({e for e, _ in od_pairs})
+    total = sum(w)
+    return [x * n_entries / total for x in w]
+
+
+def _edges_xml_lanes(edges, lanes, width: float, speed: float) -> str:
+    rows = [
+        f'  <edge id="{eid}" from="{a}" to="{b}" numLanes="{lanes[eid]}" '
+        f'width="{width}" speed="{speed:.3f}"/>'
+        for eid, (a, b) in edges.items()
+    ]
+    return "<edges>\n" + "\n".join(rows) + "\n</edges>\n"
+
+
+def build_omr(cfg: dict, outdir: Path, lefthand: bool, demand_scale: float,
+              composition_dispersion: float, surge: Optional[dict] = None,
+              base_veh_per_hour: float = 300.0,
+              extract_path: Path = Path(__file__).resolve().parents[1] / "nets" / S3_NET_NAME / "osm_extract.json",
+              ) -> None:
+    """S3: Old Madras Road, 4 real signalised junctions (decision 0010)."""
+    s3 = cfg["scenarios"]["s3_omr"]
+    extract = json.loads(extract_path.read_text())
+    outdir.mkdir(parents=True, exist_ok=True)
+    if extract_path.resolve() != (outdir / "osm_extract.json").resolve():
+        (outdir / "osm_extract.json").write_text(extract_path.read_text())
+    nodes, edges, lanes, entry_edges, exit_edges, stub_lanes, axis = omr_layout(cfg, extract)
+    net_path = outdir / f"{S3_NET_NAME}.net.xml"
+    netconvert_build(outdir, _nodes_xml(nodes),
+                     _edges_xml_lanes(edges, lanes, s3["lane_width_m"], s3["speed_ms"]),
+                     net_path, lefthand, ["--tls.layout", s3["tls_layout"]])
+
+    # every entry to every exit except its own stub (no U-turns)
+    od_pairs = [(e, x) for e in entry_edges for x in exit_edges if edges[e][0] != edges[x][1]]
+    path_nodes_list, path_edges_list, fractions = classify_od_pairs(nodes, edges, od_pairs)
+    od_weights = omr_od_weights(nodes, od_pairs, edges, stub_lanes, axis, s3["inbound_share"])
+    fleet = Fleet.from_config(cfg)
+    od_shares = od_class_shares(fleet, fractions, composition_dispersion)
+    route_path = outdir / f"{S3_NET_NAME}.rou.xml"
+    route_path.write_text(_routes_xml(fleet, cfg, od_pairs, od_shares, base_veh_per_hour,
+                                      demand_scale, surge, od_weights))
+    (outdir / f"{S3_NET_NAME}.sumocfg").write_text(_sumocfg_xml(net_path.name, route_path.name, cfg))
+    demand = compute_movement_demand(
+        fleet, od_pairs, path_nodes_list, path_edges_list, od_shares,
+        base_veh_per_hour, demand_scale, surge, cfg["demand"]["episode_length_s"], od_weights,
+    )
+    (outdir / "movement_demand.json").write_text(json.dumps(demand, indent=2))
+    (outdir / "od_composition.json").write_text(json.dumps([
+        {"entry": e, "exit": x, "weight": wk, "arterial_fraction": t, "shares": sh}
+        for (e, x), wk, t, sh in zip(od_pairs, od_weights, fractions, od_shares)], indent=2))
+    n_mv = sum(len(v) for v in demand.values())
+    print(f"  {S3_NET_NAME}: {sum(1 for v in nodes.values() if v[2] == 'traffic_light')} intersections, "
+          f"{len(entry_edges)} boundary entries, {len(od_pairs)} OD pairs, {n_mv} demanded movements, "
+          f"scale={demand_scale:.2f}, dispersion={composition_dispersion:.2f}, "
+          f"surge={'yes' if surge else 'no'}")
+
+
 def _parse_bool(s: str) -> bool:
     return str(s).strip().lower() in ("1", "true", "yes", "y")
 
@@ -913,7 +1041,8 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--config", default="configs/default.yaml")
     ap.add_argument("--out", default="nets")
-    ap.add_argument("--scenario", choices=["s1", "s2", "bengaluru", "all"], default="all")
+    ap.add_argument("--scenario", choices=["s1", "s2", "s3", "bengaluru", "all"], default="all",
+                    help="all = s1 and s2; s3 = Old Madras Road (decision 0010); bengaluru = v2 S3")
     ap.add_argument("--bengaluru-osm", default="nets/bengaluru/bengaluru_corridor.osm")
     ap.add_argument("--lefthand", type=_parse_bool, default=True)
     ap.add_argument("--demand-scale", type=float, default=None)
@@ -953,6 +1082,12 @@ def main() -> int:
             resolve_demand_scale(cfg, "s2_grid", args.demand_scale),
             dispersion, surge=cfg["demand"]["surge"] if args.surge else None,
         )
+
+    if args.scenario == "s3":
+        print("Scenario 3: Old Madras Road corridor")
+        build_omr(cfg, outbase / S3_NET_NAME, args.lefthand,
+                  resolve_demand_scale(cfg, "s3_omr", args.demand_scale), dispersion,
+                  surge=cfg["demand"]["surge"] if args.surge else None)
 
     if args.scenario == "bengaluru":
         print("Scenario 3: Bengaluru corridor (Phase 6)")

@@ -1,0 +1,377 @@
+{
+ "source": "OpenStreetMap via Overpass API (c) OpenStreetMap contributors, ODbL",
+ "osm_base": "2026-12-15T10:12:14Z",
+ "junctions": [
+  {
+   "name": "Ramamurthy Nagar",
+   "osm_nodes": [
+    343459489,
+    442107189
+   ],
+   "lat": 13.005099,
+   "lon": 77.6850417,
+   "arterial_lanes_osm": [
+    2,
+    2
+   ],
+   "raw_arms": [
+    {
+     "way": 157063002,
+     "name": "Old Madras Road",
+     "highway": "trunk",
+     "lanes_tag": "2",
+     "arterial": true,
+     "flow": "out",
+     "bearing": 58.2
+    },
+    {
+     "way": 157063002,
+     "name": "Old Madras Road",
+     "highway": "trunk",
+     "lanes_tag": "2",
+     "arterial": true,
+     "flow": "in",
+     "bearing": 250.1
+    },
+    {
+     "way": 172886632,
+     "name": "Old Madras Road",
+     "highway": "trunk",
+     "lanes_tag": "2",
+     "arterial": true,
+     "flow": "out",
+     "bearing": 225.5
+    },
+    {
+     "way": 172886632,
+     "name": "Old Madras Road",
+     "highway": "trunk",
+     "lanes_tag": "2",
+     "arterial": true,
+     "flow": "in",
+     "bearing": 65.2
+    },
+    {
+     "way": 764222261,
+     "name": "Ramamurthinagar Main Road",
+     "highway": "secondary",
+     "lanes_tag": null,
+     "arterial": false,
+     "flow": "two-way",
+     "bearing": 326.8
+    }
+   ],
+   "x": 0.0,
+   "y": 0.0,
+   "axis_bearing": 73.1,
+   "cross_arms": [
+    {
+     "name": "Ramamurthinagar Main Road",
+     "highway": "secondary",
+     "lanes_tag": null,
+     "bearing": 326.8,
+     "way": 764222261
+    }
+   ],
+   "gap_to_next_m": 1229.6
+  },
+  {
+   "name": "Devasandra",
+   "osm_nodes": [
+    1837297484
+   ],
+   "lat": 13.008328,
+   "lon": 77.6958894,
+   "arterial_lanes_osm": [
+    2,
+    2
+   ],
+   "raw_arms": [
+    {
+     "way": 554773202,
+     "name": "Old Madras Road",
+     "highway": "trunk",
+     "lanes_tag": "2",
+     "arterial": true,
+     "flow": "in",
+     "bearing": 41.8
+    },
+    {
+     "way": 1207691763,
+     "name": "Devasandra Main Road",
+     "highway": "secondary",
+     "lanes_tag": null,
+     "arterial": false,
+     "flow": "two-way",
+     "bearing": 116.6
+    },
+    {
+     "way": 1274067831,
+     "name": "Old Madras Road",
+     "highway": "trunk",
+     "lanes_tag": "2",
+     "arterial": true,
+     "flow": "out",
+     "bearing": 265.2
+    }
+   ],
+   "x": 1176.5919472055086,
+   "y": 357.0434460001146,
+   "axis_bearing": 43.9,
+   "cross_arms": [
+    {
+     "name": "Devasandra Main Road",
+     "highway": "secondary",
+     "lanes_tag": null,
+     "bearing": 116.6,
+     "way": 1207691763
+    }
+   ],
+   "gap_to_next_m": 1345.3
+  },
+  {
+   "name": "Thambuchettypalya",
+   "osm_nodes": [
+    1837297537,
+    1837297533
+   ],
+   "lat": 13.01709475,
+   "lon": 77.7044898,
+   "arterial_lanes_osm": [
+    2,
+    2,
+    2
+   ],
+   "raw_arms": [
+    {
+     "way": 172886639,
+     "name": "Old Madras Road",
+     "highway": "trunk",
+     "lanes_tag": "2",
+     "arterial": true,
+     "flow": "out",
+     "bearing": 236.1
+    },
+    {
+     "way": 172886639,
+     "name": "Old Madras Road",
+     "highway": "trunk",
+     "lanes_tag": "2",
+     "arterial": true,
+     "flow": "in",
+     "bearing": 62.4
+    },
+    {
+     "way": 498567714,
+     "name": "Thambuchettypalya Main Road",
+     "highway": "construction",
+     "lanes_tag": null,
+     "arterial": false,
+     "flow": "two-way",
+     "bearing": 337.2
+    },
+    {
+     "way": 498567714,
+     "name": "Thambuchettypalya Main Road",
+     "highway": "construction",
+     "lanes_tag": null,
+     "arterial": false,
+     "flow": "two-way",
+     "bearing": 157.2
+    },
+    {
+     "way": 1188905140,
+     "name": "Old Madras Road",
+     "highway": "trunk",
+     "lanes_tag": "2",
+     "arterial": true,
+     "flow": "out",
+     "bearing": 58.6
+    },
+    {
+     "way": 1594574486,
+     "name": "Old Madras Road",
+     "highway": "trunk",
+     "lanes_tag": "2",
+     "arterial": true,
+     "flow": "in",
+     "bearing": 267.7
+    }
+   ],
+   "x": 2109.4312940489745,
+   "y": 1326.4180605000583,
+   "axis_bearing": 59.3,
+   "cross_arms": [
+    {
+     "name": "Thambuchettypalya Main Road",
+     "highway": "construction",
+     "lanes_tag": null,
+     "bearing": 337.2,
+     "way": 498567714
+    },
+    {
+     "name": "Thambuchettypalya Main Road",
+     "highway": "construction",
+     "lanes_tag": null,
+     "bearing": 157.2,
+     "way": 498567714
+    }
+   ],
+   "gap_to_next_m": 504.8
+  },
+  {
+   "name": "KR Puram",
+   "osm_nodes": [
+    1837297547,
+    1837297546,
+    1837297545,
+    1837297544
+   ],
+   "lat": 13.01942625,
+   "lon": 77.708491425,
+   "arterial_lanes_osm": [
+    2,
+    2,
+    2
+   ],
+   "raw_arms": [
+    {
+     "way": 172886639,
+     "name": "Old Madras Road",
+     "highway": "trunk",
+     "lanes_tag": "2",
+     "arterial": true,
+     "flow": "out",
+     "bearing": 237.8
+    },
+    {
+     "way": 172886639,
+     "name": "Old Madras Road",
+     "highway": "trunk",
+     "lanes_tag": "2",
+     "arterial": true,
+     "flow": "in",
+     "bearing": 61.7
+    },
+    {
+     "way": 172886653,
+     "name": null,
+     "highway": "primary",
+     "lanes_tag": null,
+     "arterial": false,
+     "flow": "out",
+     "bearing": 225.0
+    },
+    {
+     "way": 172886653,
+     "name": null,
+     "highway": "primary",
+     "lanes_tag": null,
+     "arterial": false,
+     "flow": "in",
+     "bearing": 69.3
+    },
+    {
+     "way": 232748884,
+     "name": "Madehalli Service Road",
+     "highway": "primary",
+     "lanes_tag": null,
+     "arterial": false,
+     "flow": "two-way",
+     "bearing": 255.0
+    },
+    {
+     "way": 237229525,
+     "name": "Madehalli Service Road",
+     "highway": "primary",
+     "lanes_tag": null,
+     "arterial": false,
+     "flow": "two-way",
+     "bearing": 49.7
+    },
+    {
+     "way": 1158573857,
+     "name": "Old Madras Road",
+     "highway": "trunk",
+     "lanes_tag": "2",
+     "arterial": true,
+     "flow": "out",
+     "bearing": 57.9
+    },
+    {
+     "way": 1188905140,
+     "name": "Old Madras Road",
+     "highway": "trunk",
+     "lanes_tag": "2",
+     "arterial": true,
+     "flow": "in",
+     "bearing": 244.0
+    },
+    {
+     "way": 1523903546,
+     "name": "Ayyappa Nagar - Battarahalli Road",
+     "highway": "secondary",
+     "lanes_tag": null,
+     "arterial": false,
+     "flow": "two-way",
+     "bearing": 150.3
+    },
+    {
+     "way": 1523903546,
+     "name": "Ayyappa Nagar - Battarahalli Road",
+     "highway": "secondary",
+     "lanes_tag": null,
+     "arterial": false,
+     "flow": "two-way",
+     "bearing": 150.3
+    },
+    {
+     "way": 1523903546,
+     "name": "Ayyappa Nagar - Battarahalli Road",
+     "highway": "secondary",
+     "lanes_tag": null,
+     "arterial": false,
+     "flow": "two-way",
+     "bearing": 327.2
+    },
+    {
+     "way": 1523903546,
+     "name": "Ayyappa Nagar - Battarahalli Road",
+     "highway": "secondary",
+     "lanes_tag": null,
+     "arterial": false,
+     "flow": "two-way",
+     "bearing": 150.3
+    },
+    {
+     "way": 1523903546,
+     "name": "Ayyappa Nagar - Battarahalli Road",
+     "highway": "secondary",
+     "lanes_tag": null,
+     "arterial": false,
+     "flow": "two-way",
+     "bearing": 327.2
+    }
+   ],
+   "x": 2543.4661356040924,
+   "y": 1584.2213415000997,
+   "axis_bearing": 59.3,
+   "cross_arms": [
+    {
+     "name": "Ayyappa Nagar - Battarahalli Road",
+     "highway": "secondary",
+     "lanes_tag": null,
+     "bearing": 150.3,
+     "way": 1523903546
+    },
+    {
+     "name": "Ayyappa Nagar - Battarahalli Road",
+     "highway": "secondary",
+     "lanes_tag": null,
+     "bearing": 327.2,
+     "way": 1523903546
+    }
+   ]
+  }
+ ]
+}

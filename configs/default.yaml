@@ -282,6 +282,27 @@ scenarios:
   s3_bengaluru:
     bbox: [77.67, 12.99, 77.80, 13.08]   # min_lon, min_lat, max_lon, max_lat
     netconvert_flags: ["--junctions.join", "--tls.guess-signals", "--tls.join"]
+  # S3 v3 (decision 0010): the 4 signalised junctions of Old Madras Road (NH75) east of the
+  # Tin Factory interchange, west to east, as tagged in OpenStreetMap (scripts/extract_s3_osm.py
+  # -> nets/omr4/osm_extract.json). Real coordinates and spacing; topology abstracted.
+  s3_omr:
+    arterial_name: Old Madras Road
+    junctions:
+      - {name: Ramamurthy Nagar, osm_nodes: [343459489, 442107189]}
+      - {name: Devasandra, osm_nodes: [1837297484]}
+      - {name: Thambuchettypalya, osm_nodes: [1837297537, 1837297533]}
+      - {name: KR Puram, osm_nodes: [1837297547, 1837297546, 1837297545, 1837297544]}
+    parallel_tolerance_deg: 30   # ways this close to the arterial axis are service roads/ramps
+    arm_cluster_deg: 25          # cross-way directions closer than this are one arm
+    cross_lanes_default: 1       # per direction, untagged two-way roads (netconvert OSM typemap)
+    arterial_stub_m: 400         # beyond the first and last junction (as S1 spacing)
+    cross_stub_m: 300
+    lane_width_m: 3.5
+    speed_ms: 13.89
+    tls_layout: incoming         # approach-wise phases (each arm its own green), common at Indian
+                                 # signals; the 2-phase default locked up at n2 (decision 0010)
+    inbound_share: 0.6           # AM peak share of arterial through demand heading west (to the
+                                 # city). ASSUMED, not calibrated: no count data for OMR.
 
 # --- Demand ------------------------------------------------------------------
 demand:

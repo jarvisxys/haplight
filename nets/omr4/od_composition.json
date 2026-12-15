@@ -1,0 +1,730 @@
+[
+  {
+    "entry": "stub0_n0",
+    "exit": "n0_stub1",
+    "weight": 0.14883720930232558,
+    "arterial_fraction": 0.0,
+    "shares": {
+      "twowheeler": 0.6599999999999999,
+      "car": 0.21000000000000002,
+      "auto": 0.09,
+      "bus": 0.015,
+      "truck": 0.025
+    }
+  },
+  {
+    "entry": "stub0_n0",
+    "exit": "n1_stub2",
+    "weight": 0.14883720930232558,
+    "arterial_fraction": 0.3333333333333333,
+    "shares": {
+      "twowheeler": 0.5683333333333334,
+      "car": 0.25166666666666665,
+      "auto": 0.09000000000000001,
+      "bus": 0.04666666666666667,
+      "truck": 0.043333333333333335
+    }
+  },
+  {
+    "entry": "stub0_n0",
+    "exit": "n2_stub3",
+    "weight": 0.14883720930232558,
+    "arterial_fraction": 0.6666666666666666,
+    "shares": {
+      "twowheeler": 0.4766666666666667,
+      "car": 0.29333333333333333,
+      "auto": 0.09,
+      "bus": 0.07833333333333332,
+      "truck": 0.06166666666666666
+    }
+  },
+  {
+    "entry": "stub0_n0",
+    "exit": "n2_stub4",
+    "weight": 0.14883720930232558,
+    "arterial_fraction": 0.6666666666666666,
+    "shares": {
+      "twowheeler": 0.4766666666666667,
+      "car": 0.29333333333333333,
+      "auto": 0.09,
+      "bus": 0.07833333333333332,
+      "truck": 0.06166666666666666
+    }
+  },
+  {
+    "entry": "stub0_n0",
+    "exit": "n3_stub5",
+    "weight": 0.14883720930232558,
+    "arterial_fraction": 1.0,
+    "shares": {
+      "twowheeler": 0.385,
+      "car": 0.335,
+      "auto": 0.09,
+      "bus": 0.11,
+      "truck": 0.08
+    }
+  },
+  {
+    "entry": "stub0_n0",
+    "exit": "n3_stub6",
+    "weight": 0.14883720930232558,
+    "arterial_fraction": 1.0,
+    "shares": {
+      "twowheeler": 0.385,
+      "car": 0.335,
+      "auto": 0.09,
+      "bus": 0.11,
+      "truck": 0.08
+    }
+  },
+  {
+    "entry": "stub0_n0",
+    "exit": "n3_stub7",
+    "weight": 0.29767441860465116,
+    "arterial_fraction": 1.0,
+    "shares": {
+      "twowheeler": 0.385,
+      "car": 0.335,
+      "auto": 0.09,
+      "bus": 0.11,
+      "truck": 0.08
+    }
+  },
+  {
+    "entry": "stub1_n0",
+    "exit": "n0_stub0",
+    "weight": 0.22325581395348837,
+    "arterial_fraction": 0.0,
+    "shares": {
+      "twowheeler": 0.6599999999999999,
+      "car": 0.21000000000000002,
+      "auto": 0.09,
+      "bus": 0.015,
+      "truck": 0.025
+    }
+  },
+  {
+    "entry": "stub1_n0",
+    "exit": "n1_stub2",
+    "weight": 0.07441860465116279,
+    "arterial_fraction": 0.3333333333333333,
+    "shares": {
+      "twowheeler": 0.5683333333333334,
+      "car": 0.25166666666666665,
+      "auto": 0.09000000000000001,
+      "bus": 0.04666666666666667,
+      "truck": 0.043333333333333335
+    }
+  },
+  {
+    "entry": "stub1_n0",
+    "exit": "n2_stub3",
+    "weight": 0.07441860465116279,
+    "arterial_fraction": 0.6666666666666666,
+    "shares": {
+      "twowheeler": 0.4766666666666667,
+      "car": 0.29333333333333333,
+      "auto": 0.09,
+      "bus": 0.07833333333333332,
+      "truck": 0.06166666666666666
+    }
+  },
+  {
+    "entry": "stub1_n0",
+    "exit": "n2_stub4",
+    "weight": 0.07441860465116279,
+    "arterial_fraction": 0.6666666666666666,
+    "shares": {
+      "twowheeler": 0.4766666666666667,
+      "car": 0.29333333333333333,
+      "auto": 0.09,
+      "bus": 0.07833333333333332,
+      "truck": 0.06166666666666666
+    }
+  },
+  {
+    "entry": "stub1_n0",
+    "exit": "n3_stub5",
+    "weight": 0.07441860465116279,
+    "arterial_fraction": 1.0,
+    "shares": {
+      "twowheeler": 0.385,
+      "car": 0.335,
+      "auto": 0.09,
+      "bus": 0.11,
+      "truck": 0.08
+    }
+  },
+  {
+    "entry": "stub1_n0",
+    "exit": "n3_stub6",
+    "weight": 0.07441860465116279,
+    "arterial_fraction": 1.0,
+    "shares": {
+      "twowheeler": 0.385,
+      "car": 0.335,
+      "auto": 0.09,
+      "bus": 0.11,
+      "truck": 0.08
+    }
+  },
+  {
+    "entry": "stub1_n0",
+    "exit": "n3_stub7",
+    "weight": 0.14883720930232558,
+    "arterial_fraction": 1.0,
+    "shares": {
+      "twowheeler": 0.385,
+      "car": 0.335,
+      "auto": 0.09,
+      "bus": 0.11,
+      "truck": 0.08
+    }
+  },
+  {
+    "entry": "stub2_n1",
+    "exit": "n0_stub0",
+    "weight": 0.22325581395348837,
+    "arterial_fraction": 0.3333333333333333,
+    "shares": {
+      "twowheeler": 0.5683333333333334,
+      "car": 0.25166666666666665,
+      "auto": 0.09000000000000001,
+      "bus": 0.04666666666666667,
+      "truck": 0.043333333333333335
+    }
+  },
+  {
+    "entry": "stub2_n1",
+    "exit": "n0_stub1",
+    "weight": 0.11162790697674418,
+    "arterial_fraction": 0.3333333333333333,
+    "shares": {
+      "twowheeler": 0.5683333333333334,
+      "car": 0.25166666666666665,
+      "auto": 0.09000000000000001,
+      "bus": 0.04666666666666667,
+      "truck": 0.043333333333333335
+    }
+  },
+  {
+    "entry": "stub2_n1",
+    "exit": "n2_stub3",
+    "weight": 0.07441860465116279,
+    "arterial_fraction": 0.3333333333333333,
+    "shares": {
+      "twowheeler": 0.5683333333333334,
+      "car": 0.25166666666666665,
+      "auto": 0.09000000000000001,
+      "bus": 0.04666666666666667,
+      "truck": 0.043333333333333335
+    }
+  },
+  {
+    "entry": "stub2_n1",
+    "exit": "n2_stub4",
+    "weight": 0.07441860465116279,
+    "arterial_fraction": 0.3333333333333333,
+    "shares": {
+      "twowheeler": 0.5683333333333334,
+      "car": 0.25166666666666665,
+      "auto": 0.09000000000000001,
+      "bus": 0.04666666666666667,
+      "truck": 0.043333333333333335
+    }
+  },
+  {
+    "entry": "stub2_n1",
+    "exit": "n3_stub5",
+    "weight": 0.07441860465116279,
+    "arterial_fraction": 0.6666666666666666,
+    "shares": {
+      "twowheeler": 0.4766666666666667,
+      "car": 0.29333333333333333,
+      "auto": 0.09,
+      "bus": 0.07833333333333332,
+      "truck": 0.06166666666666666
+    }
+  },
+  {
+    "entry": "stub2_n1",
+    "exit": "n3_stub6",
+    "weight": 0.07441860465116279,
+    "arterial_fraction": 0.6666666666666666,
+    "shares": {
+      "twowheeler": 0.4766666666666667,
+      "car": 0.29333333333333333,
+      "auto": 0.09,
+      "bus": 0.07833333333333332,
+      "truck": 0.06166666666666666
+    }
+  },
+  {
+    "entry": "stub2_n1",
+    "exit": "n3_stub7",
+    "weight": 0.14883720930232558,
+    "arterial_fraction": 0.6666666666666666,
+    "shares": {
+      "twowheeler": 0.4766666666666667,
+      "car": 0.29333333333333333,
+      "auto": 0.09,
+      "bus": 0.07833333333333332,
+      "truck": 0.06166666666666666
+    }
+  },
+  {
+    "entry": "stub3_n2",
+    "exit": "n0_stub0",
+    "weight": 0.22325581395348837,
+    "arterial_fraction": 0.6666666666666666,
+    "shares": {
+      "twowheeler": 0.4766666666666667,
+      "car": 0.29333333333333333,
+      "auto": 0.09,
+      "bus": 0.07833333333333332,
+      "truck": 0.06166666666666666
+    }
+  },
+  {
+    "entry": "stub3_n2",
+    "exit": "n0_stub1",
+    "weight": 0.11162790697674418,
+    "arterial_fraction": 0.6666666666666666,
+    "shares": {
+      "twowheeler": 0.4766666666666667,
+      "car": 0.29333333333333333,
+      "auto": 0.09,
+      "bus": 0.07833333333333332,
+      "truck": 0.06166666666666666
+    }
+  },
+  {
+    "entry": "stub3_n2",
+    "exit": "n1_stub2",
+    "weight": 0.11162790697674418,
+    "arterial_fraction": 0.3333333333333333,
+    "shares": {
+      "twowheeler": 0.5683333333333334,
+      "car": 0.25166666666666665,
+      "auto": 0.09000000000000001,
+      "bus": 0.04666666666666667,
+      "truck": 0.043333333333333335
+    }
+  },
+  {
+    "entry": "stub3_n2",
+    "exit": "n2_stub4",
+    "weight": 0.11162790697674418,
+    "arterial_fraction": 0.0,
+    "shares": {
+      "twowheeler": 0.6599999999999999,
+      "car": 0.21000000000000002,
+      "auto": 0.09,
+      "bus": 0.015,
+      "truck": 0.025
+    }
+  },
+  {
+    "entry": "stub3_n2",
+    "exit": "n3_stub5",
+    "weight": 0.07441860465116279,
+    "arterial_fraction": 0.3333333333333333,
+    "shares": {
+      "twowheeler": 0.5683333333333334,
+      "car": 0.25166666666666665,
+      "auto": 0.09000000000000001,
+      "bus": 0.04666666666666667,
+      "truck": 0.043333333333333335
+    }
+  },
+  {
+    "entry": "stub3_n2",
+    "exit": "n3_stub6",
+    "weight": 0.07441860465116279,
+    "arterial_fraction": 0.3333333333333333,
+    "shares": {
+      "twowheeler": 0.5683333333333334,
+      "car": 0.25166666666666665,
+      "auto": 0.09000000000000001,
+      "bus": 0.04666666666666667,
+      "truck": 0.043333333333333335
+    }
+  },
+  {
+    "entry": "stub3_n2",
+    "exit": "n3_stub7",
+    "weight": 0.14883720930232558,
+    "arterial_fraction": 0.3333333333333333,
+    "shares": {
+      "twowheeler": 0.5683333333333334,
+      "car": 0.25166666666666665,
+      "auto": 0.09000000000000001,
+      "bus": 0.04666666666666667,
+      "truck": 0.043333333333333335
+    }
+  },
+  {
+    "entry": "stub4_n2",
+    "exit": "n0_stub0",
+    "weight": 0.22325581395348837,
+    "arterial_fraction": 0.6666666666666666,
+    "shares": {
+      "twowheeler": 0.4766666666666667,
+      "car": 0.29333333333333333,
+      "auto": 0.09,
+      "bus": 0.07833333333333332,
+      "truck": 0.06166666666666666
+    }
+  },
+  {
+    "entry": "stub4_n2",
+    "exit": "n0_stub1",
+    "weight": 0.11162790697674418,
+    "arterial_fraction": 0.6666666666666666,
+    "shares": {
+      "twowheeler": 0.4766666666666667,
+      "car": 0.29333333333333333,
+      "auto": 0.09,
+      "bus": 0.07833333333333332,
+      "truck": 0.06166666666666666
+    }
+  },
+  {
+    "entry": "stub4_n2",
+    "exit": "n1_stub2",
+    "weight": 0.11162790697674418,
+    "arterial_fraction": 0.3333333333333333,
+    "shares": {
+      "twowheeler": 0.5683333333333334,
+      "car": 0.25166666666666665,
+      "auto": 0.09000000000000001,
+      "bus": 0.04666666666666667,
+      "truck": 0.043333333333333335
+    }
+  },
+  {
+    "entry": "stub4_n2",
+    "exit": "n2_stub3",
+    "weight": 0.07441860465116279,
+    "arterial_fraction": 0.0,
+    "shares": {
+      "twowheeler": 0.6599999999999999,
+      "car": 0.21000000000000002,
+      "auto": 0.09,
+      "bus": 0.015,
+      "truck": 0.025
+    }
+  },
+  {
+    "entry": "stub4_n2",
+    "exit": "n3_stub5",
+    "weight": 0.07441860465116279,
+    "arterial_fraction": 0.3333333333333333,
+    "shares": {
+      "twowheeler": 0.5683333333333334,
+      "car": 0.25166666666666665,
+      "auto": 0.09000000000000001,
+      "bus": 0.04666666666666667,
+      "truck": 0.043333333333333335
+    }
+  },
+  {
+    "entry": "stub4_n2",
+    "exit": "n3_stub6",
+    "weight": 0.07441860465116279,
+    "arterial_fraction": 0.3333333333333333,
+    "shares": {
+      "twowheeler": 0.5683333333333334,
+      "car": 0.25166666666666665,
+      "auto": 0.09000000000000001,
+      "bus": 0.04666666666666667,
+      "truck": 0.043333333333333335
+    }
+  },
+  {
+    "entry": "stub4_n2",
+    "exit": "n3_stub7",
+    "weight": 0.14883720930232558,
+    "arterial_fraction": 0.3333333333333333,
+    "shares": {
+      "twowheeler": 0.5683333333333334,
+      "car": 0.25166666666666665,
+      "auto": 0.09000000000000001,
+      "bus": 0.04666666666666667,
+      "truck": 0.043333333333333335
+    }
+  },
+  {
+    "entry": "stub5_n3",
+    "exit": "n0_stub0",
+    "weight": 0.22325581395348837,
+    "arterial_fraction": 1.0,
+    "shares": {
+      "twowheeler": 0.385,
+      "car": 0.335,
+      "auto": 0.09,
+      "bus": 0.11,
+      "truck": 0.08
+    }
+  },
+  {
+    "entry": "stub5_n3",
+    "exit": "n0_stub1",
+    "weight": 0.11162790697674418,
+    "arterial_fraction": 1.0,
+    "shares": {
+      "twowheeler": 0.385,
+      "car": 0.335,
+      "auto": 0.09,
+      "bus": 0.11,
+      "truck": 0.08
+    }
+  },
+  {
+    "entry": "stub5_n3",
+    "exit": "n1_stub2",
+    "weight": 0.11162790697674418,
+    "arterial_fraction": 0.6666666666666666,
+    "shares": {
+      "twowheeler": 0.4766666666666667,
+      "car": 0.29333333333333333,
+      "auto": 0.09,
+      "bus": 0.07833333333333332,
+      "truck": 0.06166666666666666
+    }
+  },
+  {
+    "entry": "stub5_n3",
+    "exit": "n2_stub3",
+    "weight": 0.11162790697674418,
+    "arterial_fraction": 0.3333333333333333,
+    "shares": {
+      "twowheeler": 0.5683333333333334,
+      "car": 0.25166666666666665,
+      "auto": 0.09000000000000001,
+      "bus": 0.04666666666666667,
+      "truck": 0.043333333333333335
+    }
+  },
+  {
+    "entry": "stub5_n3",
+    "exit": "n2_stub4",
+    "weight": 0.11162790697674418,
+    "arterial_fraction": 0.3333333333333333,
+    "shares": {
+      "twowheeler": 0.5683333333333334,
+      "car": 0.25166666666666665,
+      "auto": 0.09000000000000001,
+      "bus": 0.04666666666666667,
+      "truck": 0.043333333333333335
+    }
+  },
+  {
+    "entry": "stub5_n3",
+    "exit": "n3_stub6",
+    "weight": 0.09302325581395349,
+    "arterial_fraction": 0.0,
+    "shares": {
+      "twowheeler": 0.6599999999999999,
+      "car": 0.21000000000000002,
+      "auto": 0.09,
+      "bus": 0.015,
+      "truck": 0.025
+    }
+  },
+  {
+    "entry": "stub5_n3",
+    "exit": "n3_stub7",
+    "weight": 0.14883720930232558,
+    "arterial_fraction": 0.0,
+    "shares": {
+      "twowheeler": 0.6599999999999999,
+      "car": 0.21000000000000002,
+      "auto": 0.09,
+      "bus": 0.015,
+      "truck": 0.025
+    }
+  },
+  {
+    "entry": "stub6_n3",
+    "exit": "n0_stub0",
+    "weight": 0.22325581395348837,
+    "arterial_fraction": 1.0,
+    "shares": {
+      "twowheeler": 0.385,
+      "car": 0.335,
+      "auto": 0.09,
+      "bus": 0.11,
+      "truck": 0.08
+    }
+  },
+  {
+    "entry": "stub6_n3",
+    "exit": "n0_stub1",
+    "weight": 0.11162790697674418,
+    "arterial_fraction": 1.0,
+    "shares": {
+      "twowheeler": 0.385,
+      "car": 0.335,
+      "auto": 0.09,
+      "bus": 0.11,
+      "truck": 0.08
+    }
+  },
+  {
+    "entry": "stub6_n3",
+    "exit": "n1_stub2",
+    "weight": 0.11162790697674418,
+    "arterial_fraction": 0.6666666666666666,
+    "shares": {
+      "twowheeler": 0.4766666666666667,
+      "car": 0.29333333333333333,
+      "auto": 0.09,
+      "bus": 0.07833333333333332,
+      "truck": 0.06166666666666666
+    }
+  },
+  {
+    "entry": "stub6_n3",
+    "exit": "n2_stub3",
+    "weight": 0.11162790697674418,
+    "arterial_fraction": 0.3333333333333333,
+    "shares": {
+      "twowheeler": 0.5683333333333334,
+      "car": 0.25166666666666665,
+      "auto": 0.09000000000000001,
+      "bus": 0.04666666666666667,
+      "truck": 0.043333333333333335
+    }
+  },
+  {
+    "entry": "stub6_n3",
+    "exit": "n2_stub4",
+    "weight": 0.11162790697674418,
+    "arterial_fraction": 0.3333333333333333,
+    "shares": {
+      "twowheeler": 0.5683333333333334,
+      "car": 0.25166666666666665,
+      "auto": 0.09000000000000001,
+      "bus": 0.04666666666666667,
+      "truck": 0.043333333333333335
+    }
+  },
+  {
+    "entry": "stub6_n3",
+    "exit": "n3_stub5",
+    "weight": 0.09302325581395349,
+    "arterial_fraction": 0.0,
+    "shares": {
+      "twowheeler": 0.6599999999999999,
+      "car": 0.21000000000000002,
+      "auto": 0.09,
+      "bus": 0.015,
+      "truck": 0.025
+    }
+  },
+  {
+    "entry": "stub6_n3",
+    "exit": "n3_stub7",
+    "weight": 0.14883720930232558,
+    "arterial_fraction": 0.0,
+    "shares": {
+      "twowheeler": 0.6599999999999999,
+      "car": 0.21000000000000002,
+      "auto": 0.09,
+      "bus": 0.015,
+      "truck": 0.025
+    }
+  },
+  {
+    "entry": "stub7_n3",
+    "exit": "n0_stub0",
+    "weight": 0.44651162790697674,
+    "arterial_fraction": 1.0,
+    "shares": {
+      "twowheeler": 0.385,
+      "car": 0.335,
+      "auto": 0.09,
+      "bus": 0.11,
+      "truck": 0.08
+    }
+  },
+  {
+    "entry": "stub7_n3",
+    "exit": "n0_stub1",
+    "weight": 0.22325581395348837,
+    "arterial_fraction": 1.0,
+    "shares": {
+      "twowheeler": 0.385,
+      "car": 0.335,
+      "auto": 0.09,
+      "bus": 0.11,
+      "truck": 0.08
+    }
+  },
+  {
+    "entry": "stub7_n3",
+    "exit": "n1_stub2",
+    "weight": 0.22325581395348837,
+    "arterial_fraction": 0.6666666666666666,
+    "shares": {
+      "twowheeler": 0.4766666666666667,
+      "car": 0.29333333333333333,
+      "auto": 0.09,
+      "bus": 0.07833333333333332,
+      "truck": 0.06166666666666666
+    }
+  },
+  {
+    "entry": "stub7_n3",
+    "exit": "n2_stub3",
+    "weight": 0.22325581395348837,
+    "arterial_fraction": 0.3333333333333333,
+    "shares": {
+      "twowheeler": 0.5683333333333334,
+      "car": 0.25166666666666665,
+      "auto": 0.09000000000000001,
+      "bus": 0.04666666666666667,
+      "truck": 0.043333333333333335
+    }
+  },
+  {
+    "entry": "stub7_n3",
+    "exit": "n2_stub4",
+    "weight": 0.22325581395348837,
+    "arterial_fraction": 0.3333333333333333,
+    "shares": {
+      "twowheeler": 0.5683333333333334,
+      "car": 0.25166666666666665,
+      "auto": 0.09000000000000001,
+      "bus": 0.04666666666666667,
+      "truck": 0.043333333333333335
+    }
+  },
+  {
+    "entry": "stub7_n3",
+    "exit": "n3_stub5",
+    "weight": 0.22325581395348837,
+    "arterial_fraction": 0.0,
+    "shares": {
+      "twowheeler": 0.6599999999999999,
+      "car": 0.21000000000000002,
+      "auto": 0.09,
+      "bus": 0.015,
+      "truck": 0.025
+    }
+  },
+  {
+    "entry": "stub7_n3",
+    "exit": "n3_stub6",
+    "weight": 0.22325581395348837,
+    "arterial_fraction": 0.0,
+    "shares": {
+      "twowheeler": 0.6599999999999999,
+      "car": 0.21000000000000002,
+      "auto": 0.09,
+      "bus": 0.015,
+      "truck": 0.025
+    }
+  }
+]

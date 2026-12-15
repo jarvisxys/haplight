@@ -1,0 +1,14 @@
+<nodes>
+  <node id="n0" x="0.0" y="0.0" type="traffic_light"/>
+  <node id="n1" x="1176.6" y="357.0" type="traffic_light"/>
+  <node id="n2" x="2109.4" y="1326.4" type="traffic_light"/>
+  <node id="n3" x="2543.5" y="1584.2" type="traffic_light"/>
+  <node id="stub0" x="-382.7" y="-116.3" type="priority"/>
+  <node id="stub1" x="-164.3" y="251.0" type="priority"/>
+  <node id="stub2" x="1444.8" y="222.7" type="priority"/>
+  <node id="stub3" x="1993.2" y="1603.0" type="priority"/>
+  <node id="stub4" x="2225.7" y="1049.9" type="priority"/>
+  <node id="stub5" x="2692.1" y="1323.6" type="priority"/>
+  <node id="stub6" x="2381.0" y="1836.4" type="priority"/>
+  <node id="stub7" x="2887.4" y="1788.4" type="priority"/>
+</nodes>

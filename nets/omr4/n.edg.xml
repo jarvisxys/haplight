@@ -1,0 +1,24 @@
+<edges>
+  <edge id="n0_n1" from="n0" to="n1" numLanes="2" width="3.5" speed="13.890"/>
+  <edge id="n1_n0" from="n1" to="n0" numLanes="2" width="3.5" speed="13.890"/>
+  <edge id="n1_n2" from="n1" to="n2" numLanes="2" width="3.5" speed="13.890"/>
+  <edge id="n2_n1" from="n2" to="n1" numLanes="2" width="3.5" speed="13.890"/>
+  <edge id="n2_n3" from="n2" to="n3" numLanes="2" width="3.5" speed="13.890"/>
+  <edge id="n3_n2" from="n3" to="n2" numLanes="2" width="3.5" speed="13.890"/>
+  <edge id="n0_stub0" from="n0" to="stub0" numLanes="2" width="3.5" speed="13.890"/>
+  <edge id="stub0_n0" from="stub0" to="n0" numLanes="2" width="3.5" speed="13.890"/>
+  <edge id="n0_stub1" from="n0" to="stub1" numLanes="1" width="3.5" speed="13.890"/>
+  <edge id="stub1_n0" from="stub1" to="n0" numLanes="1" width="3.5" speed="13.890"/>
+  <edge id="n1_stub2" from="n1" to="stub2" numLanes="1" width="3.5" speed="13.890"/>
+  <edge id="stub2_n1" from="stub2" to="n1" numLanes="1" width="3.5" speed="13.890"/>
+  <edge id="n2_stub3" from="n2" to="stub3" numLanes="1" width="3.5" speed="13.890"/>
+  <edge id="stub3_n2" from="stub3" to="n2" numLanes="1" width="3.5" speed="13.890"/>
+  <edge id="n2_stub4" from="n2" to="stub4" numLanes="1" width="3.5" speed="13.890"/>
+  <edge id="stub4_n2" from="stub4" to="n2" numLanes="1" width="3.5" speed="13.890"/>
+  <edge id="n3_stub5" from="n3" to="stub5" numLanes="1" width="3.5" speed="13.890"/>
+  <edge id="stub5_n3" from="stub5" to="n3" numLanes="1" width="3.5" speed="13.890"/>
+  <edge id="n3_stub6" from="n3" to="stub6" numLanes="1" width="3.5" speed="13.890"/>
+  <edge id="stub6_n3" from="stub6" to="n3" numLanes="1" width="3.5" speed="13.890"/>
+  <edge id="n3_stub7" from="n3" to="stub7" numLanes="2" width="3.5" speed="13.890"/>
+  <edge id="stub7_n3" from="stub7" to="n3" numLanes="2" width="3.5" speed="13.890"/>
+</edges>
