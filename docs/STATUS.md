@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-15 (unattended night session)
+Last updated: 2026-12-15 (day session after author review)
 
 ## Where things stand
 - v3 plan approved: `docs/plan/HAPLight_v3_Research_Plan.pdf`.
@@ -150,6 +150,32 @@ Last updated: 2026-12-15 (unattended night session)
   fresh-process fix and an author-approved decision rule first.
 - Full laptop suite after these changes: 104 passed, 1 skipped (before sfsim; sfsim tests add 12).
 
+## Author review and E0 (2026-12-15, day session)
+- Decision 0004: the author kept C = 6 as provisional; the E1 operating point comes from the E5 C
+  grid {0, 3, 6, 12, 25, 50} at both eta with FixedTime in the criterion. E0 approved: fix
+  isolation first, run read-only, change values only through decision records, re-define theta
+  relative to corrected occupancy. **FixedTime is a co-primary baseline in every table and
+  pre-registration**; claims are framed around robustness, safety (gridlock) and the certificate.
+- `scripts/calibrate.py` (C1/C2, now `--seeds`), `calibrate_demand.py`, `calibrate_estimator.py`:
+  one SUMO episode per spawned process, read-only by default (`--write-config` / `--install`
+  needed to write). C1 now measures against the minimax a_bar* (it mixed the calibrated a_bar into
+  the ratio). New: `scripts/storage_occupancy.py` (D02, occupancy at v/c 0.85/0.95/1.05 with
+  stress nets from `build_nets.py`), `scripts/filter_threshold.py` (B seed spread).
+  `tests/test_calibration_scripts.py`; all five scripts in `test_episode_isolation`.
+- `hap.storage_reference: edge | visible` (`src.controllers.storage_reference`,
+  `env.storage_visible`): default still `edge`.
+- E0 ran (tag `prereg-E00`, server, all exit 0; data `D:\haplight-data\runs\server\e0\`).
+  Proposed decision 0005, **not applied, awaiting the author**: per_metre_width 0.55 -> 0.2533
+  (v2 never calibrated it; 3-lane mu was clipped at 3.0), a_bar_calibrated.hcm 7.686 -> 8.153,
+  storage_reference visible (theta 0.15: silent at nominal, 1-5 % of decisions under stress),
+  spillback metrics re-based (edge-scale spillback can never fire: x_hat and true queues stop at
+  the 200 m catchment), a_bar_m files replaced after a second pass. Capacities re-verified. A5
+  supported 5/5. Because mu drives GreedyHAP, capacity / a_bar_m / B / occupancy need an E0b
+  pass on the new constants before E5.
+- E5 C grid pre-registered (`experiments/E05_cas_grid/`, analysis committed, tag at launch).
+- Server cleaned again after E0 (`/scratch/user6/haplight` removed).
+- Full laptop suite: 125 passed, 1 skipped.
+
 ## Next steps (plan Sec. 15)
 1. ~~Fix the stale first observation after `reset()` under libsumo~~ (done 2026-11-04).
 2. ~~Backend parity test and per-episode speed benchmark~~ (done 2026-11-04).
@@ -159,6 +185,10 @@ Last updated: 2026-12-15 (unattended night session)
 6. ~~Implement CAS with tests, wire it into training, store-and-forward theorem checker~~
    (done 2026-12-15: `src/cas.py`, `scripts/train.py --action-set cas`, `src/sfsim.py`).
 7. ~~P01 CAS pilot on S1~~ (done 2026-12-15, gate passed, decision 0003).
-8. Author review: decisions 0001-0003 and the E0 draft (`experiments/E00_revalidation/`).
-9. E0 (fresh-process fix in the v2 calibration scripts first), then the E5 C-grid at both
-   eta values with FixedTime in the criterion, then E1. S3 rebuild; UVH-26 download.
+8. ~~Author review of 0001-0003 and the E0 draft~~ (decision 0004). ~~E0~~ (done, decision 0005).
+9. Author review of decision 0005 (above all the mu change). Then apply it, E0b (amend the E0
+   prereg first), E5 C grid (tag `prereg-E05C`), E1 at the chosen C. E4 needs the 15-min surge
+   variant built and FixedTime demand files for stress nets (`build_nets.py --demand-scale`).
+10. Not isolated yet (not used by E0): `scripts/h1_evidence.py`, `calibrate_sublane.py`,
+    `measure_decision_rate.py`, `measure_lc_runtime.py`, `validate_reward.py`; fix before reuse.
+11. S3 rebuild; UVH-26 download.
