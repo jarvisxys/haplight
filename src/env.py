@@ -46,6 +46,7 @@ from src.hap import (  # noqa: E402
     weighted_queue_from_area,
     weighted_queue_from_counts,
 )
+from src.stress import INCIDENT_PREFIX, INCIDENT_VTYPE, incident_edge, sumocfg_files  # noqa: E402
 from src.sensing import SensingModel  # noqa: E402
 
 # rl.reward.form values. "total_queue_unique" is decision 0007's variant of
@@ -126,6 +127,7 @@ class HAPLightEnv:
         tripinfo_path: Optional[str] = None,
         preserve_link_states: bool = False,
         yellow_changed_links_only: bool = False,
+        incident: Optional[dict] = None,
     ):
         self.net_dir = Path(net_dir)
         self.cfg = cfg
@@ -154,6 +156,15 @@ class HAPLightEnv:
         # ship one route file per episode (RESCO, fidelity gate G02) pass it
         # here; SUMO's -r replaces the sumocfg's route-files.
         self.route_file = route_file
+        # Opt-in, default None (no incident; every existing run unchanged).
+        # A lane-closure incident (src/stress.py): cfg["stress"]["incident"]
+        # (start_s, duration_s, lane_index, dist_from_stopline_m), plus
+        # "edge": an edge id, or "auto" for the rule in src/stress.py,
+        # resolved at reset with SUMO's router (self.incident_edge). A stopped
+        # car is inserted at start_s; it is left out of trips, pending and
+        # in-network counts, but it is a stopped car on the lane, so queue and
+        # storage measurement see it.
+        self.incident = dict(incident) if incident else None
         # Opt-in: SUMO tripinfo XML (per-trip timeLoss, RESCO's delay metric),
         # written when the simulation closes.
         self.tripinfo_path = tripinfo_path
@@ -377,6 +388,12 @@ class HAPLightEnv:
         if not self._topology_ready:
             self._discover_topology()
             self._topology_ready = True
+        if self.incident is not None and self.incident.get("edge", "auto") == "auto":
+            net_f, rou_f = sumocfg_files(self._find_sumocfg())
+            if self.route_file is not None:
+                rou_f = Path(self.route_file)
+            tr = self._traci
+            self.incident["edge"] = incident_edge(net_f, rou_f, lambda a, b: tr.simulation.findRoute(a, b).edges)
         # Context subscriptions live on the traci/libsumo CONNECTION, not
         # the network -- close()+start() above is a brand-new simulation
         # session with no memory of subscriptions made on a prior one, so
@@ -407,6 +424,7 @@ class HAPLightEnv:
         self._last_action = dict(self._current_phase_idx)
         self._vehicle_shadow = {}
         self._completed_trips = []
+        self._incident_state = {"added_s": None, "inserted_s": None, "removed_s": None}
         self._queue_history = []
         self._queue_veh_history = []
         self._gmax_events = 0
@@ -739,6 +757,9 @@ class HAPLightEnv:
                     traci.trafficlight.setRedYellowGreenState(
                         i, self._phase_state_string(i, final_action[i])
                     )
+            if self.incident is not None and self._incident_state["added_s"] is None \
+                    and self._sim_time >= float(self.incident["start_s"]):
+                self._add_incident()
             traci.simulationStep()
             self._context_results_valid = True
             self._sim_time += self.sim_step_s
@@ -813,6 +834,9 @@ class HAPLightEnv:
         tc = self._tc
 
         for vid in traci.simulation.getDepartedIDList():
+            if vid.startswith(INCIDENT_PREFIX):
+                self._incident_state["inserted_s"] = self._sim_time
+                continue
             self._vehicle_shadow[vid] = {
                 "depart": self._sim_time,
                 "vclass": self._class_of_vtype(traci.vehicle.getTypeID(vid)),
@@ -846,6 +870,9 @@ class HAPLightEnv:
             rec["co2_mg"] += res.get(tc.VAR_CO2EMISSION, 0.0) * self.sim_step_s
 
         for vid in traci.simulation.getArrivedIDList():
+            if vid.startswith(INCIDENT_PREFIX):
+                self._incident_state["removed_s"] = self._sim_time
+                continue
             rec = self._vehicle_shadow.pop(vid, None)
             if rec is None:
                 continue
@@ -858,14 +885,43 @@ class HAPLightEnv:
         edge/lane) -- SUMO holds these OUTSIDE the network, invisible to
         ATT/AWT, which would silently censor those metrics under heavy
         demand (Phase 1b insertion-backlog check)."""
-        return len(self._traci.simulation.getPendingVehicles())
+        return sum(1 for v in self._traci.simulation.getPendingVehicles()
+                   if not v.startswith(INCIDENT_PREFIX))
 
     def in_network_count(self) -> int:
         """Vehicles currently active in the simulation (inserted, not yet
         arrived). Paired with pending_count(), this separates 'stuck waiting
         to enter' from 'stuck already inside' when diagnosing whether a
         policy has driven the network into gridlock (PAPER_CHANGELOG P4-3)."""
-        return self._traci.vehicle.getIDCount()
+        n = self._traci.vehicle.getIDCount()
+        if self._incident_state["inserted_s"] is not None and self._incident_state["removed_s"] is None:
+            n -= 1
+        return n
+
+    def incident_state(self) -> Dict[str, object]:
+        """The incident's edge and the times (s) its car was added, actually inserted
+        (later than added when its spot was occupied) and left the network; None if
+        not (yet)."""
+        return {"edge": self.incident["edge"] if self.incident else None, **self._incident_state}
+
+    def _add_incident(self) -> None:
+        traci = self._traci
+        inc = self.incident
+        edge, lane_idx = inc["edge"], int(inc["lane_index"])
+        length = traci.lane.getLength(f"{edge}_{lane_idx}")
+        pos = length - float(inc["dist_from_stopline_m"])
+        if pos <= 0:
+            raise ValueError(f"incident edge {edge} is shorter than dist_from_stopline_m")
+        if INCIDENT_VTYPE not in traci.vehicletype.getIDList():
+            traci.vehicletype.copy("car_od0", INCIDENT_VTYPE)
+        traci.route.add(f"{INCIDENT_PREFIX}_route", [edge])
+        vid = f"{INCIDENT_PREFIX}0"
+        traci.vehicle.add(vid, f"{INCIDENT_PREFIX}_route", typeID=INCIDENT_VTYPE, depart="now",
+                          departLane=str(lane_idx), departPos=f"{pos:.2f}", departSpeed="0")
+        traci.vehicle.setStop(vid, edge, pos=pos, laneIndex=lane_idx,
+                              duration=float(inc["duration_s"]))
+        traci.vehicle.setLaneChangeMode(vid, 0)
+        self._incident_state["added_s"] = self._sim_time
 
     def mean_depart_delay(self) -> float:
         """Mean SUMO insertion delay (time a vehicle waited outside the

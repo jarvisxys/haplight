@@ -340,6 +340,17 @@ demand:
   scale_surge: {s1_arterial: 0.9684, s2_grid: 1.3943, s3_omr: 1.4865}          # v/c ~ 1.05 (surge test)
   capacity_veh_per_h: {s1_arterial: 2988.32, s2_grid: 5736.72, s3_omr: 3058.0}   # measured throughput plateau; S1/S2 decision 0013
 
+# --- Stress variants that are not demand changes (plan: lane-closure incident) ----
+# Opt-in per run (HAPLightEnv(incident=...)); nothing reads this block by default.
+# Decision 0016: a broken-down car in the kerb lane of the busiest signal-to-signal
+# link (rule in src/stress.py), for the same 15-min window as demand.surge.
+stress:
+  incident:
+    start_s: 1800
+    duration_s: 900
+    lane_index: 0                 # SUMO lane 0 = kerb lane (left side on these lefthand nets)
+    dist_from_stopline_m: 100.0   # inside hap.catchment_length_m, so detection sees it
+
 # --- Evaluation protocol (paper Table IV, Table VII) -------------------------
 evaluation:
   seeds: [0, 1, 2, 3, 4]

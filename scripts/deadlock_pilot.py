@@ -12,8 +12,9 @@ last evaluation.deadlock_window_s; unserved demand = vehicles still waiting to
 enter), the arrival gaps, and a shadow measurement of the storage barrier for a
 grid of theta values (whatever method drives).
 
-Conditions are tokens "vc<level>" or "vc<level>+surge" (surge = demand.surge,
-a 15-min multiplier). Nets are built with scripts/build_nets.py at
+Conditions are tokens "vc<level>", optionally followed by "+surge" (demand.surge,
+a 15-min multiplier) and/or "+incident" (stress.incident: a broken-down car in the
+kerb lane of the busiest signal-to-signal link, src/stress.py; diagnostic D06). Nets are built with scripts/build_nets.py at
 scale = scale_nominal * level / 0.85 into <out>/nets/, with the production
 a_bar_per_movement.json copied in. The v/c 0.85 build (no surge) is checked
 byte-for-byte against the production route file.
@@ -60,17 +61,25 @@ THETAS = [0.05, 0.10, 0.15, 0.20, 0.30]
 PACKAGES = ["eclipse-sumo", "libsumo", "numpy", "pandas", "pyarrow"]
 
 
-def parse_condition(token: str) -> tuple[float, bool]:
-    """"vc1.05" -> (1.05, False); "vc0.85+surge" -> (0.85, True)."""
-    base, _, extra = token.partition("+")
-    if not base.startswith("vc") or extra not in ("", "surge"):
-        raise ValueError(f"condition must be vc<level> or vc<level>+surge, got {token!r}")
-    return float(base[2:]), extra == "surge"
+def parse_condition(token: str) -> tuple[float, bool, bool]:
+    """"vc1.05" -> (1.05, False, False); "vc0.85+surge" -> (0.85, True, False);
+    "vc1.05+incident" -> (1.05, False, True); "vc1.05+surge+incident" -> both."""
+    base, *extras = token.split("+")
+    if not base.startswith("vc") or any(e not in ("surge", "incident") for e in extras) \
+            or len(set(extras)) != len(extras):
+        raise ValueError(f"condition must be vc<level>[+surge][+incident], got {token!r}")
+    return float(base[2:]), "surge" in extras, "incident" in extras
+
+
+def demand_token(token: str) -> str:
+    """The token without "+incident": the incident does not change the route file."""
+    return "+".join(t for t in token.split("+") if t != "incident")
 
 
 def build_level(scenario: str, token: str, cfg: dict, config_path: Path, out_nets: Path) -> tuple[Path, float]:
     key, name = SCENARIO[scenario]
-    vc, surge = parse_condition(token)
+    token = demand_token(token)
+    vc, surge, _ = parse_condition(token)
     scale = float(cfg["demand"]["scale_nominal"][key]) * vc / 0.85
     dest = out_nets / f"{scenario}_{token.replace('+', '_')}"
     if not (dest / name / f"{name}.sumocfg").exists():
@@ -99,8 +108,10 @@ def _make_controller(driver: str, env, cfg: dict, fleet: Fleet, net_dir: str):
 
 def run_episode(scenario: str, token: str, net_dir: str, seed: int, driver: str, cfg: dict) -> dict:
     fleet = Fleet.from_config(cfg)
+    _, _, with_incident = parse_condition(token)
+    incident = dict(cfg["stress"]["incident"], edge="auto") if with_incident else None
     env = HAPLightEnv(net_dir, cfg, fleet, seed=seed, eta=0.0, estimator="area",
-                      in_edge_counts=(driver == "CABP"))
+                      in_edge_counts=(driver == "CABP"), incident=incident)
     theta_cfg = float(cfg["hap"]["storage_aware_theta"])
     engaged = {t: 0 for t in THETAS}
     disagree = 0
@@ -140,6 +151,7 @@ def run_episode(scenario: str, token: str, net_dir: str, seed: int, driver: str,
                                 float(cfg["evaluation"]["deadlock_window_s"]))
         sim_end = float(env._sim_time)
         gridlock = 1.0 if env.pending_count() > 0 else 0.0
+        inc = env.incident_state()
     finally:
         env.close()
     arrivals = np.sort(np.array([t["arrive"] for t in trips], dtype=float))
@@ -151,6 +163,8 @@ def run_episode(scenario: str, token: str, net_dir: str, seed: int, driver: str,
            "last_arrival_s": last, "max_arrival_gap_s": float(gaps.max()),
            "sa_disagree_frac": disagree / n_dec if n_dec else float("nan"), "n_decisions": n_dec}
     row.update(end)
+    row.update({"incident_edge": inc["edge"], "incident_inserted_s": inc["inserted_s"],
+                "incident_removed_s": inc["removed_s"]})
     for t in THETAS:
         row[f"engaged_theta{t:.2f}"] = engaged[t] / n_dec if n_dec else float("nan")
     return row
@@ -209,7 +223,8 @@ def main() -> int:
         "args": vars(args), "provenance": provenance(cfg_path, []),
         "levels": {f"{k[0]}_{k[1]}": {"net_dir": v[0], "scale": v[1]} for k, v in levels.items()},
         "vc085_routes_identical_to_production": route_check,
-        "surge": cfg["demand"]["surge"], "thetas": THETAS,
+        "surge": cfg["demand"]["surge"], "incident": cfg.get("stress", {}).get("incident"),
+        "thetas": THETAS,
         "storage_aware_theta": cfg["hap"]["storage_aware_theta"],
         "deadlock_window_s": cfg["evaluation"]["deadlock_window_s"],
         "packages": {p: metadata.version(p) for p in PACKAGES}, "host": platform.node(),
