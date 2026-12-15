@@ -68,6 +68,13 @@ approximate because they are read off a figure.
 5. The classical anchors are reported, not gated. Expected order from RESCO: MP better than
    a queue-greedy controller on both maps.
 
+## Analysis
+
+`analysis.py` applies rules 1-3 from a manifest of each map's `evaluation.json` (one
+evaluate_policy run per map, `--tripinfo-delay`, η = 0) and each method's `train_log.csv`;
+constants in `gate.json` (r_pub, tolerance, learning windows, Com-MP exemption). Tests:
+`tests/test_g02_analysis.py`.
+
 ## Not decided yet (to settle before tagging)
 
 - Whether to also run RESCO's own fixed-time plan (signal.yaml `fixed_timings`) as a
