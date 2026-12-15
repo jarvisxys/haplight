@@ -644,6 +644,28 @@ def _vtype_distribution_xml(fleet: Fleet, cfg: dict, od_shares: List[Dict[str, f
 _PEAK_MULTIPLIERS = [0.5, 0.8, 1.3, 0.9, 1.3, 0.6]
 
 
+def demand_segments(episode_s: float, surge: Optional[dict] = None) -> List[Tuple[int, int, float]]:
+    """(begin, end, multiplier) of the two-peak profile. With `surge`
+    (cfg["demand"]["surge"]: start_s, duration_s, multiplier) the buckets are
+    split at the surge window and the multiplier inside it is scaled (E4's
+    15-min surge). Without it, exactly the six equal buckets."""
+    n_buckets = len(_PEAK_MULTIPLIERS)
+    bucket_s = episode_s / n_buckets
+    segs = [(int(b * bucket_s), int((b + 1) * bucket_s), _PEAK_MULTIPLIERS[b]) for b in range(n_buckets)]
+    if not surge:
+        return segs
+    s0 = int(surge["start_s"])
+    s1 = s0 + int(surge["duration_s"])
+    k = float(surge["multiplier"])
+    assert 0 <= s0 < s1 <= episode_s, "surge window must lie inside the episode"
+    out = []
+    for b, e, m in segs:
+        cuts = sorted({b, e} | {t for t in (s0, s1) if b < t < e})
+        for lo, hi in zip(cuts, cuts[1:]):
+            out.append((lo, hi, m * k if s0 <= lo and hi <= s1 else m))
+    return out
+
+
 def _od_pairs(entry_edges: List[str], exit_edges: List[str]) -> List[Tuple[str, str]]:
     """Deterministic through-ish OD pairing: rotate exits by half the list so
     an entry rarely maps back onto the exit at the same stub."""
@@ -660,10 +682,9 @@ def _routes_xml(
     od_shares: List[Dict[str, float]],
     base_veh_per_hour: float,
     demand_scale: float,
+    surge: Optional[dict] = None,
 ) -> str:
     episode_s = cfg["demand"]["episode_length_s"]
-    n_buckets = len(_PEAK_MULTIPLIERS)
-    bucket_s = episode_s / n_buckets
 
     # SUMO requires <flow>/<vehicle> elements sorted by `begin` time in the
     # route file -- anything out of order relative to what it has already
@@ -676,10 +697,8 @@ def _routes_xml(
     # first -- see PAPER_CHANGELOG.md.
     flows = []
     fid = 0
-    for b in range(n_buckets):
-        begin = int(b * bucket_s)
-        end = int((b + 1) * bucket_s)
-        vph = base_veh_per_hour * _PEAK_MULTIPLIERS[b] * demand_scale
+    for begin, end, mult in demand_segments(episode_s, surge):
+        vph = base_veh_per_hour * mult * demand_scale
         for k, (entry, exit_) in enumerate(od_pairs):
             flows.append(
                 f'  <flow id="f{fid}" type="fleet_od{k}" from="{entry}" to="{exit_}" '
@@ -732,6 +751,8 @@ def compute_movement_demand(
     od_shares: List[Dict[str, float]],
     base_veh_per_hour: float,
     demand_scale: float,
+    surge: Optional[dict] = None,
+    episode_s: float = 3600.0,
 ) -> Dict[str, Dict[str, dict]]:
     """{intersection_node_id: {"in_edge->out_edge": {"vph": ..., "mean_rho": ...}}}.
 
@@ -741,7 +762,13 @@ def compute_movement_demand(
     correct blend, not a single global mean, which is what FixedTime needs
     once composition is per-OD rather than uniform.
     """
-    avg_mult = sum(_PEAK_MULTIPLIERS) / len(_PEAK_MULTIPLIERS)
+    if surge:
+        # Time-weighted episode mean, so fixed-time control is tuned on the
+        # true demand of the surge variant too.
+        segs = demand_segments(episode_s, surge)
+        avg_mult = sum((e - b) * m for b, e, m in segs) / sum(e - b for b, e, _ in segs)
+    else:
+        avg_mult = sum(_PEAK_MULTIPLIERS) / len(_PEAK_MULTIPLIERS)
     avg_vph = base_veh_per_hour * demand_scale * avg_mult
     rho = fleet.rho
 
@@ -808,6 +835,7 @@ def build_scenario(
     lane_width: float = 3.5,
     speed_ms: float = 13.89,
     base_veh_per_hour: float = 300.0,
+    surge: Optional[dict] = None,
 ) -> None:
     outdir.mkdir(parents=True, exist_ok=True)
     nodes, edges, entry_edges, exit_edges = build_topology(
@@ -825,7 +853,7 @@ def build_scenario(
     fleet = Fleet.from_config(cfg)
     od_shares = od_class_shares(fleet, fractions, composition_dispersion)
 
-    routes_xml = _routes_xml(fleet, cfg, od_pairs, od_shares, base_veh_per_hour, demand_scale)
+    routes_xml = _routes_xml(fleet, cfg, od_pairs, od_shares, base_veh_per_hour, demand_scale, surge)
     route_path = outdir / f"{name}.rou.xml"
     route_path.write_text(routes_xml)
 
@@ -834,7 +862,7 @@ def build_scenario(
 
     demand = compute_movement_demand(
         fleet, od_pairs, path_nodes_list, path_edges_list, od_shares,
-        base_veh_per_hour, demand_scale,
+        base_veh_per_hour, demand_scale, surge, cfg["demand"]["episode_length_s"],
     )
     (outdir / "movement_demand.json").write_text(json.dumps(demand, indent=2))
 
@@ -856,7 +884,7 @@ def build_scenario(
     print(
         f"  {name}: {n_tls} intersections, {len(entry_edges)} boundary "
         f"entries, {n_movements} demanded movements, scale={demand_scale:.2f}, "
-        f"dispersion={composition_dispersion:.2f}, net={net_path.name}, "
+        f"dispersion={composition_dispersion:.2f}, surge={'yes' if surge else 'no'}, net={net_path.name}, "
         f"cfg={cfg_path.name}"
     )
 
@@ -890,6 +918,8 @@ def main() -> int:
     ap.add_argument("--lefthand", type=_parse_bool, default=True)
     ap.add_argument("--demand-scale", type=float, default=None)
     ap.add_argument("--composition-dispersion", type=float, default=None)
+    ap.add_argument("--surge", action="store_true",
+                    help="apply demand.surge (E4's 15-min surge) to routes and movement demand")
     args = ap.parse_args()
 
     cfg = yaml.safe_load(Path(args.config).read_text())
@@ -911,7 +941,7 @@ def main() -> int:
             "arterial5", 1, s1["n_intersections"], s1["spacing_m"], cfg,
             outbase / "arterial5", args.lefthand,
             resolve_demand_scale(cfg, "s1_arterial", args.demand_scale),
-            dispersion,
+            dispersion, surge=cfg["demand"]["surge"] if args.surge else None,
         )
 
     if args.scenario in ("s2", "all"):
@@ -921,7 +951,7 @@ def main() -> int:
             "grid4x4", s2["rows"], s2["cols"], s2["spacing_m"], cfg,
             outbase / "grid4x4", args.lefthand,
             resolve_demand_scale(cfg, "s2_grid", args.demand_scale),
-            dispersion,
+            dispersion, surge=cfg["demand"]["surge"] if args.surge else None,
         )
 
     if args.scenario == "bengaluru":
