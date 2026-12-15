@@ -453,7 +453,7 @@ def run_c2(results: list[dict]) -> dict:
 
 
 def _ratio_stats(r: np.ndarray, fleet: Fleet) -> dict:
-    lo, hi = fleet.lemma1_bounds()
+    lo, hi = fleet.lemma1_bounds(fleet.a_bar_star)  # the ratio is against a_bar* (see _area_ratio)
     return {
         "n_samples": int(r.size),
         "p1": float(np.percentile(r, 1)) if r.size else None,

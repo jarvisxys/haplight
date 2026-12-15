@@ -89,3 +89,15 @@ def test_c1_ratio_is_against_minimax_a_bar():
     counts = {"twowheeler": 6.0, "car": 3.0, "bus": 1.0}
     expected = occupied_area(fleet, counts) / fleet.a_bar_star / weighted_queue_from_counts(fleet, counts)
     assert abs(run._area_ratio(counts) - expected) < 1e-12
+
+
+def test_c1_bounds_are_for_minimax_a_bar():
+    import numpy as np
+
+    from scripts import calibrate
+    from src.hap import Fleet
+
+    cfg = yaml.safe_load((REPO / "configs" / "default.yaml").read_text())
+    fleet = Fleet.from_config(cfg, weight_scheme="hcm")
+    out = calibrate._ratio_stats(np.array([0.9, 1.0]), fleet)
+    assert out["lemma1_bounds"] == list(fleet.lemma1_bounds(fleet.a_bar_star))
