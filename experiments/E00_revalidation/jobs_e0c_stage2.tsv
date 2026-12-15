@@ -1,0 +1,4 @@
+e0c_a	uv run python -m scripts.calibrate_estimator --seeds 0 1 2 3 4 --scenarios s1_arterial s2_grid s3_omr --workers 15 --out /scratch/user6/haplight/runs/e0c/abar
+e0c_b	uv run python -m scripts.filter_threshold --seeds 0 1 2 3 4 --workers 10 --out /scratch/user6/haplight/runs/e0c/filter_B.json
+e0c_s	uv run python -m scripts.storage_occupancy --seeds 6000 6001 6002 6003 6004 --vcs 0.85 0.95 1.05 --workers 15 --out /scratch/user6/haplight/runs/e0c/occupancy
+e0c_d01	uv run python -m scripts.cas_set_size --drivers greedy --seeds 5000 5001 5002 5003 5004 5005 5006 5007 5008 5009 --etas 0 0.6 --workers 10 --out /scratch/user6/haplight/runs/e0c/d01

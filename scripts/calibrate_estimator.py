@@ -65,6 +65,10 @@ from src.controllers import GreedyHAP  # noqa: E402
 from src.env import HAPLightEnv  # noqa: E402
 from src.hap import Fleet  # noqa: E402
 
+# S3 (decision 0010) is not a grid: its committed nets/omr4 already holds the
+# nominal-scale routes, so its calibration episodes run on that directory.
+NET_NAME = {**SCENARIOS, "s3_omr": "omr4"}
+
 THREE_WAY_DISPERSIONS = (0.0, 0.5, 1.0)
 STALE_CALIBRATED_AT = 0.5
 STALE_EVALUATED_AT = 1.0
@@ -246,17 +250,15 @@ def calibrate_movements(
     episode per seed, at the scenario's scale_nominal and the config's
     composition_dispersion, each in its own process. Returns the per-seed
     fits and their per-movement mean. Writes nothing."""
-    name = SCENARIOS[scenario_key]
+    name = NET_NAME[scenario_key]
     nominal = (cfg.get("demand", {}) or {}).get("scale_nominal") or {}
     scale = nominal.get(scenario_key, 1.0)
     dispersion = cfg["demand"].get("composition_dispersion", 0.5)
-    with tempfile.TemporaryDirectory(prefix=f"haplight_abar_{name}_") as td:
-        workdir = Path(td)
-        nodes, edges, entry_edges, exit_edges, net_path = _prepare_net(scenario_key, cfg, nets_dir, workdir)
-        od_pairs, _, _, _, od_shares = _od_setup(cfg, fleet, nodes, edges, entry_edges, exit_edges, dispersion)
-        jobs = [("count", _write_run(name, net_path, fleet, cfg, od_pairs, od_shares, scale, workdir / f"seed{sd}"),
-                 cfg, fleet, sd) for sd in seeds]
+    if scenario_key == "s3_omr":
+        jobs = [("count", nets_dir / name, cfg, fleet, sd) for sd in seeds]
         out = run_isolated(jobs, workers)
+    else:
+        out = _grid_jobs(scenario_key, name, cfg, fleet, nets_dir, seeds, scale, dispersion, workers)
     per_seed = {sd: a for sd, (_, a) in zip(seeds, out)}
     movements = sorted(set().union(*[set(a) for a in per_seed.values()]))
     mean = {mv: sum(a[mv] for a in per_seed.values() if mv in a) / sum(mv in a for a in per_seed.values())
@@ -266,10 +268,20 @@ def calibrate_movements(
             "metrics_per_seed": {sd: m for sd, (m, _) in zip(seeds, out)}}
 
 
+def _grid_jobs(scenario_key, name, cfg, fleet, nets_dir, seeds, scale, dispersion, workers):
+    with tempfile.TemporaryDirectory(prefix=f"haplight_abar_{name}_") as td:
+        workdir = Path(td)
+        nodes, edges, entry_edges, exit_edges, net_path = _prepare_net(scenario_key, cfg, nets_dir, workdir)
+        od_pairs, _, _, _, od_shares = _od_setup(cfg, fleet, nodes, edges, entry_edges, exit_edges, dispersion)
+        jobs = [("count", _write_run(name, net_path, fleet, cfg, od_pairs, od_shares, scale, workdir / f"seed{sd}"),
+                 cfg, fleet, sd) for sd in seeds]
+        return run_isolated(jobs, workers)
+
+
 def install(scenario_key: str, a_bar_m: dict[str, float], nets_dir: Path) -> Path:
     """v2 behaviour: write the calibration where src/env.py auto-loads it.
     v3 changes this file only through a decision record."""
-    out_path = nets_dir / SCENARIOS[scenario_key] / "a_bar_per_movement.json"
+    out_path = nets_dir / NET_NAME[scenario_key] / "a_bar_per_movement.json"
     out_path.write_text(json.dumps(a_bar_m, indent=2))
     print(f"Installed {out_path} -- {len(a_bar_m)} movements")
     return out_path
@@ -289,6 +301,8 @@ def main() -> int:
     ap.add_argument("--quick", action="store_true", help="short episode -- smoke test only")
     ap.add_argument("--skip-sweep", action="store_true", help="skip the three-way diagnostic sweep")
     ap.add_argument("--out", default=None, help="directory for the JSON outputs")
+    ap.add_argument("--scenarios", nargs="+", choices=sorted(NET_NAME), default=["s1_arterial", "s2_grid"],
+                    help="per-movement calibration scenarios (s3_omr: decision 0010)")
     ap.add_argument("--install", action="store_true",
                     help="v2 behaviour: write the seed-mean calibration into nets/<scenario>/ (v3: do not)")
     ap.add_argument("--no-install", action="store_true", help="accepted for old commands; read-only is now the default")
@@ -310,9 +324,9 @@ def main() -> int:
             (outdir / "three_way_sweep.json").write_text(json.dumps(sweep, indent=2))
 
     print()
-    for sk in ("s1_arterial", "s2_grid"):
+    for sk in args.scenarios:
         res = calibrate_movements(sk, cfg, fleet, nets_dir, args.seeds, workers=args.workers)
-        installed = nets_dir / SCENARIOS[sk] / "a_bar_per_movement.json"
+        installed = nets_dir / NET_NAME[sk] / "a_bar_per_movement.json"
         if installed.exists():
             current = json.loads(installed.read_text())
             res["installed"] = current

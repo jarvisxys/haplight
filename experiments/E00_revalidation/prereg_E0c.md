@@ -22,7 +22,9 @@ scale_nominal.
 
 Same commands, seeds and rules as `prereg.md`, with output under `results/e0c/`:
 
-- E0-A: `calibrate_estimator.py --seeds 0 1 2 3 4` (rule R2: ā_m files)
+- E0-A: `calibrate_estimator.py --seeds 0 1 2 3 4 --scenarios s1_arterial s2_grid s3_omr` (rule R2: ā_m
+  files). S3 has no installed file yet (decision 0010), so its file is installed as measured.
+  This line was amended before stage 2 launched.
 - E0-B: `filter_threshold.py --seeds 0 1 2 3 4` (R4: B)
 - E0-S: `storage_occupancy.py --seeds 6000 6001 6002 6003 6004 --vcs 0.85 0.95 1.05` (R5/R6: κ and
   the occupancy check)
