@@ -293,6 +293,34 @@ Last updated: 2026-12-15 (night: 0014 author decision; 0015 G01r/E2r outcomes; E
   (gridlocked files in the ratio; anchors' description), copy RESCO data to the server
   (`HAPLIGHT_DATA`), job list with the iteration budget from E5, tag.
 
+## E4 pilot, drafts for E1/E3/E4/G02 (2026-12-15, late night)
+- **E4 pilot D05 running on the laptop** (tag `pilot-E04`, `scripts/deadlock_pilot.py`,
+  `experiments/E04_deadlock_power/pilot.md`): S1-S3 x {vc0.95, 1.05, 1.20, 1.35, 0.85+surge,
+  1.05+surge} x {FixedTime, MP, GreedyHAP, GreedyHAP-SA, CABP} x seeds 7000-7005 (540 episodes,
+  6 workers, about 4.5 h). Output `D:\haplight-data\runs\D05_deadlock_pilot` (episodes.csv when
+  done; episodes_partial.csv meanwhile). Records 0014 deadlock/unserved, arrival gaps, and the
+  storage barrier's shadow activation for theta {0.05..0.30}. Pilot rules for E4's cells are
+  fixed in pilot.md; outcome goes in a decision record before E4's prereg.
+- **E4 power:** n = 200 is NOT powered for 5 % vs 1 % under independence (exact McNemar power
+  0.58; 0.80 needs about 300). `experiments/E04_deadlock_power/power.py --pilot` uses the
+  pilot's within-pair correlation. Draft: `prereg_DRAFT.md` (n = max(300, pilot-based)).
+- **E1 draft** `experiments/E01_main_comparison/prereg_DRAFT.md`: eta 0.6 primary (author may
+  overrule), FixedTime co-primary, ATT and AQL families, deadlocked episodes take the worst
+  rank, test seeds 2000-2029. SOTL, EfficientMP, AdvancedMP now `evaluate_policy
+  --add-controller` options (`tests/test_evaluate_controllers.py`).
+- **G02:** open items settled in the draft (failed files = ratio +inf, MP-failed files dropped;
+  anchors' description). `analysis.py` + `gate.json` + `make_jobs.py --iterations N
+  --cas-overlay <E5 choice>` (required args, so no job list before E5). Tests
+  `tests/test_g02_analysis.py`.
+- **UVH-26 (E3):** CC BY 4.0 dataset, Apache/AGPL weights, no published confusion matrices, so
+  the kernel is measured here. Method + class mapping fixed before data:
+  `experiments/E03_robustness/uvh26_kernel_DRAFT.md`. Downloading the validation split (5,297
+  images, 16.6 GiB) and RT-DETRv2-X / YOLOv11-X weights to `D:\haplight-data\datasets\uvh26`
+  (outside the repo). Next: separate GPU uv env + RT-DETR code (Apache) outside the repo, load
+  weights with `weights_only=True`.
+- Seed ranges in use: 100-119 validation, 2000-2029 E1 test (draft), 5000+/6000+ calibration and
+  diagnostics, 7000-7005 G01 and D05, 8000-8019 E2, 9000+ E4.
+
 ## Next steps (plan Sec. 15)
 1. ~~Fix the stale first observation after `reset()` under libsumo~~ (done 2026-11-04).
 2. ~~Backend parity test and per-episode speed benchmark~~ (done 2026-11-04).
