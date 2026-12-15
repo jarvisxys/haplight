@@ -28,11 +28,18 @@ Usage
 -----
     python scripts/calibrate.py --config configs/default.yaml --out results/
     python scripts/calibrate.py --only c2 --quick        # fast smoke test
+    python scripts/calibrate.py --seeds 0 1 2 3 4 --workers 6   # E0: 5 seeds
+
+Every SUMO run executes in its own freshly spawned process
+(Pool(maxtasksperchild=1), tests/test_episode_isolation.py), each with its own
+temporary directory and network. The script never writes configs/default.yaml:
+it prints the suggested values, which change only through a decision record.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import multiprocessing as mp
 import os
 import subprocess
 import sys
@@ -346,31 +353,56 @@ def sweep_shares(fleet: Fleet, tw_share: float) -> Dict[str, float]:
     return shares
 
 
-def run_c2(cfg: dict, fleet: Fleet, workdir: Path, quick: bool) -> dict:
-    """Assumption A5: is discharge composition-invariant in weighted units?"""
-    net = build_network(workdir, cfg)
-    tw_grid = [0.0, 0.35, 0.7] if quick else [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7]
-    cycles = 1 if quick else 3
-    rows = []
+C2_GRID = [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7]
+C2_GRID_QUICK = [0.0, 0.35, 0.7]
 
-    for tw in tw_grid:
-        shares = sweep_shares(fleet, tw)
-        routes = workdir / f"c2_{int(tw*100)}.rou.xml"
+
+def saturation_job(job: dict) -> dict:
+    """One saturated-approach SUMO run. Executed in its own process (one
+    job per process): builds its own network in its own temporary
+    directory, so nothing is shared between runs except the inputs."""
+    cfg = job["cfg"]
+    with tempfile.TemporaryDirectory(prefix="haplight_calib_") as td:
+        workdir = Path(td)
+        net = build_network(workdir, cfg)
+        if job["kind"] == "c1":
+            fleet = Fleet.from_config(cfg, weight_scheme=job["scheme"])
+            shares = {n: c.share for n, c in fleet.classes.items()}
+        else:
+            fleet = Fleet.from_config(cfg)
+            shares = sweep_shares(fleet, job["tw_share"])
+        routes = workdir / "calib.rou.xml"
         routes.write_text(_routes_xml(fleet, shares, cfg, 20000.0, 3600))
-        run = SaturationRun(net, routes, cfg, fleet, cycles=cycles)
+        run = SaturationRun(net, routes, cfg, fleet, red_s=job["red_s"], green_s=job["green_s"],
+                            cycles=job["cycles"], seed=job["seed"])
         out = run.run()
-        sat_frac = out["measured_s"] / (cycles * (run.green_s - run.startup_lost_s))
-        row = {"tw_share": tw, **out["discharge"],
-               "n_discharged": out["n_discharged"],
-               "saturated_fraction": sat_frac,
-               "queue_emptied": out["queue_emptied"]}
-        rows.append(row)
-        print(f"  2W={tw:4.0%}  veh/s={row['veh_per_s']:6.3f}  "
-              f"HCM-PCU/s={row['hcm_pcu_per_s']:6.3f}  "
-              f"area/s={row['area_units_per_s']:6.3f}"
-              + f"  sat={sat_frac:5.1%}"
-              + ("  [WARN under-saturated]" if sat_frac < 0.9 else ""))
+    out["sat_frac"] = out["measured_s"] / (job["cycles"] * (job["green_s"] - run.startup_lost_s))
+    return {**{k: v for k, v in job.items() if k != "cfg"}, "out": out}
 
+
+def make_jobs(cfg: dict, only, seeds, quick: bool, red_s: int, green_s: int) -> list[dict]:
+    cycles = 1 if quick else 3
+    base = {"cfg": cfg, "cycles": cycles, "red_s": red_s, "green_s": green_s}
+    jobs = []
+    for seed in seeds:
+        if only in (None, "c1"):
+            for scheme in ("hcm", "area"):
+                jobs.append({**base, "kind": "c1", "scheme": scheme, "seed": seed})
+        if only in (None, "c2"):
+            for tw in (C2_GRID_QUICK if quick else C2_GRID):
+                jobs.append({**base, "kind": "c2", "tw_share": tw, "seed": seed})
+    return jobs
+
+
+def run_jobs(jobs: list[dict], workers: int) -> list[dict]:
+    """Fresh process per SUMO run (CLAUDE.md; PAPER_CHANGELOG P4c-14)."""
+    n_workers = max(1, min(workers, len(jobs)))
+    ctx = mp.get_context("spawn")
+    with ctx.Pool(processes=n_workers, maxtasksperchild=1) as pool:
+        return pool.map(saturation_job, jobs, chunksize=1)
+
+
+def _c2_summary(rows: list[dict]) -> dict:
     def cv(key: str) -> float:
         v = np.array([r[key] for r in rows], dtype=float)
         return float(100.0 * v.std() / v.mean()) if v.mean() > 0 else float("nan")
@@ -379,47 +411,79 @@ def run_c2(cfg: dict, fleet: Fleet, workdir: Path, quick: bool) -> dict:
                    "max": max(r[u] for r in rows),
                    "cv_pct": cv(u)}
                for u in ("veh_per_s", "hcm_pcu_per_s", "area_units_per_s")}
-
-    a5_supported = (
-        summary["area_units_per_s"]["cv_pct"] < 0.5 * summary["veh_per_s"]["cv_pct"]
-        or summary["hcm_pcu_per_s"]["cv_pct"] < 0.5 * summary["veh_per_s"]["cv_pct"]
-    )
-    return {"rows": rows, "summary": summary, "a5_supported": bool(a5_supported)}
+    a5 = (summary["area_units_per_s"]["cv_pct"] < 0.5 * summary["veh_per_s"]["cv_pct"]
+          or summary["hcm_pcu_per_s"]["cv_pct"] < 0.5 * summary["veh_per_s"]["cv_pct"])
+    return {"summary": summary, "a5_supported": bool(a5)}
 
 
-def run_c1(cfg: dict, workdir: Path, quick: bool) -> dict:
-    """Realised area-estimator error under both weight schemes."""
+def run_c2(results: list[dict]) -> dict:
+    """Assumption A5: is discharge composition-invariant in weighted units?
+    Per seed, and on the seed-mean discharge at each 2W share."""
+    res = [r for r in results if r["kind"] == "c2"]
+    seeds = sorted({r["seed"] for r in res})
+    per_seed = {}
+    for seed in seeds:
+        rows = []
+        for r in sorted((r for r in res if r["seed"] == seed), key=lambda r: r["tw_share"]):
+            out = r["out"]
+            rows.append({"tw_share": r["tw_share"], **out["discharge"],
+                         "n_discharged": out["n_discharged"],
+                         "saturated_fraction": out["sat_frac"],
+                         "queue_emptied": out["queue_emptied"]})
+        per_seed[seed] = {"rows": rows, **_c2_summary(rows)}
+        for row in rows:
+            print(f"  seed {seed}  2W={row['tw_share']:4.0%}  veh/s={row['veh_per_s']:6.3f}  "
+                  f"HCM-PCU/s={row['hcm_pcu_per_s']:6.3f}  area/s={row['area_units_per_s']:6.3f}"
+                  f"  sat={row['saturated_fraction']:5.1%}"
+                  + ("  [WARN under-saturated]" if row["saturated_fraction"] < 0.9 else ""))
+    keys = ("veh_per_s", "hcm_pcu_per_s", "area_units_per_s")
+    tws = [row["tw_share"] for row in per_seed[seeds[0]]["rows"]]
+    mean_rows = []
+    for k, tw in enumerate(tws):
+        mean_rows.append({"tw_share": tw, **{u: float(np.mean([per_seed[s]["rows"][k][u] for s in seeds]))
+                                             for u in keys}})
+    pooled = _c2_summary(mean_rows)
+    return {"rows": mean_rows, "summary": pooled["summary"], "a5_supported": pooled["a5_supported"],
+            "a5_supported_per_seed": {s: per_seed[s]["a5_supported"] for s in seeds},
+            "per_seed": per_seed, "seeds": seeds}
+
+
+def _ratio_stats(r: np.ndarray, fleet: Fleet) -> dict:
+    lo, hi = fleet.lemma1_bounds()
+    return {
+        "n_samples": int(r.size),
+        "p1": float(np.percentile(r, 1)) if r.size else None,
+        "p25": float(np.percentile(r, 25)) if r.size else None,
+        "median": float(np.median(r)) if r.size else None,
+        "p75": float(np.percentile(r, 75)) if r.size else None,
+        "p99": float(np.percentile(r, 99)) if r.size else None,
+        "measured_epsilon": float(np.max(np.abs(r - 1.0))) if r.size else None,
+        "lemma1_bounds": [lo, hi],
+        "epsilon_star": fleet.epsilon_star,
+        "bound_respected": bool(r.size and (r.min() >= lo - 1e-9) and (r.max() <= hi + 1e-9)),
+    }
+
+
+def run_c1(results: list[dict], cfg: dict) -> dict:
+    """Realised area-estimator error under both weight schemes, pooled over
+    seeds (per-seed statistics kept under "per_seed")."""
     out = {}
     for scheme in ("hcm", "area"):
         fleet = Fleet.from_config(cfg, weight_scheme=scheme)
-        net = build_network(workdir, cfg)
-        routes = workdir / f"c1_{scheme}.rou.xml"
-        shares = {n: c.share for n, c in fleet.classes.items()}
-        routes.write_text(_routes_xml(fleet, shares, cfg, 20000.0, 3600))
-        run = SaturationRun(net, routes, cfg, fleet,
-                            cycles=1 if quick else 3)
-        r = np.array([x for x in run.run()["queue_ratios"] if np.isfinite(x)])
-        lo, hi = fleet.lemma1_bounds()
-        out[scheme] = {
-            "n_samples": int(r.size),
-            "p1": float(np.percentile(r, 1)) if r.size else None,
-            "p25": float(np.percentile(r, 25)) if r.size else None,
-            "median": float(np.median(r)) if r.size else None,
-            "p75": float(np.percentile(r, 75)) if r.size else None,
-            "p99": float(np.percentile(r, 99)) if r.size else None,
-            "measured_epsilon": float(np.max(np.abs(r - 1.0))) if r.size else None,
-            "lemma1_bounds": [lo, hi],
-            "epsilon_star": fleet.epsilon_star,
-            "bound_respected": bool(
-                r.size and (r.min() >= lo - 1e-9) and (r.max() <= hi + 1e-9)
-            ),
-        }
+        res = sorted((r for r in results if r["kind"] == "c1" and r["scheme"] == scheme),
+                     key=lambda r: r["seed"])
+        per_seed, pooled = {}, []
+        for r in res:
+            x = np.array([v for v in r["out"]["queue_ratios"] if np.isfinite(v)])
+            per_seed[r["seed"]] = _ratio_stats(x, fleet)
+            pooled.append(x)
+        out[scheme] = {**_ratio_stats(np.concatenate(pooled), fleet), "per_seed": per_seed}
         s = out[scheme]
         print(f"  {scheme:5s}  median={s['median']:.4f}  "
               f"P1={s['p1']:.4f}  P99={s['p99']:.4f}  "
               f"eps_measured={s['measured_epsilon']:.4f}  "
               f"eps*={s['epsilon_star']:.4f}  "
-              f"bound_ok={s['bound_respected']}")
+              f"bound_ok={s['bound_respected']}  (seeds {sorted(per_seed)})")
     return out
 
 
@@ -511,6 +575,10 @@ def main() -> int:
     ap.add_argument("--green", type=int, default=45)
     ap.add_argument("--quick", action="store_true",
                     help="coarse grid, 1 cycle -- smoke test only")
+    ap.add_argument("--seeds", type=int, nargs="+", default=[0],
+                    help="SUMO seeds; every (run, seed) is one fresh process")
+    ap.add_argument("--workers", type=int, default=6,
+                    help="parallel SUMO processes (laptop: at most 6)")
     args = ap.parse_args()
 
     cfg = yaml.safe_load(Path(args.config).read_text())
@@ -521,17 +589,19 @@ def main() -> int:
     print(f"SUMO backend: {_BACKEND}")
     print(f"Fleet: {fleet}\n")
 
-    results = {"backend": _BACKEND, "quick": args.quick}
-    with tempfile.TemporaryDirectory() as td:
-        workdir = Path(td)
-        if args.only in (None, "c1"):
-            print("C1: realised area-estimator error")
-            results["c1"] = run_c1(cfg, workdir, args.quick)
-            print()
-        if args.only in (None, "c2"):
-            print("C2: composition invariance of saturation flow (A5)")
-            results["c2"] = run_c2(cfg, fleet, workdir, args.quick)
-            print()
+    results = {"backend": _BACKEND, "quick": args.quick, "seeds": args.seeds,
+               "red_s": args.red, "green_s": args.green}
+    jobs = make_jobs(cfg, args.only, args.seeds, args.quick, args.red, args.green)
+    print(f"{len(jobs)} SUMO runs, one fresh process each, {args.workers} workers")
+    raw = run_jobs(jobs, args.workers)
+    if args.only in (None, "c1"):
+        print("C1: realised area-estimator error")
+        results["c1"] = run_c1(raw, cfg)
+        print()
+    if args.only in (None, "c2"):
+        print("C2: composition invariance of saturation flow (A5)")
+        results["c2"] = run_c2(raw)
+        print()
 
     results["derived"] = derive_design_constants(results, cfg)
     d = results["derived"]
@@ -560,7 +630,7 @@ def main() -> int:
         print("     the weight vector. Re-run without --quick before changing")
         print("     configs/default.yaml.")
     if best:
-        print(f"  => set fleet.weight_scheme: {best}  "
+        print(f"  => suggested (change only through a decision record): fleet.weight_scheme: {best}  "
               f"and fleet.a_bar_calibrated.{best}: "
               f"{d[best]['a_bar_calibrated']:.3f}")
     print()

@@ -30,11 +30,19 @@ Usage
     python scripts/calibrate_demand.py --quick              # coarse/fast smoke test
     python scripts/calibrate_demand.py --scenario s1
     python scripts/calibrate_demand.py --dispersion-sweep
+    python scripts/calibrate_demand.py --extra-seeds 4 --workers 6 --out results/e0/capacity.json
+
+Every SUMO episode runs in its own freshly spawned process
+(Pool(maxtasksperchild=1), tests/test_episode_isolation.py). The script is
+READ-ONLY by default: it writes configs/default.yaml only with --write-config,
+which v3 does not use (values change through decision records, decision 0004).
 """
 from __future__ import annotations
 
 import argparse
 import copy
+import json
+import multiprocessing as mp
 import re
 import sys
 import tempfile
@@ -347,6 +355,28 @@ def run_episode(net_dir: Path, cfg: dict, fleet: Fleet, seed: int, controller_cl
         env.close()
 
 
+def episode_job(job: tuple) -> dict:
+    """One episode in the current (fresh) process. `job` is
+    (kind, net_dir, cfg, fleet, seed); kind selects the driver."""
+    kind, net_dir, cfg, fleet, seed = job
+    if kind == "capacity":
+        return run_episode(net_dir, cfg, fleet, seed=seed)
+    if kind == "hap_vs_mp":
+        return run_hap_vs_mp(net_dir, cfg, fleet, seed=seed)
+    if kind == "composition":
+        return measure_movement_composition(net_dir, cfg, fleet, seed=seed)
+    raise ValueError(f"unknown job kind {kind!r}")
+
+
+def run_isolated(jobs: list[tuple], workers: int) -> list[dict]:
+    """Fresh process per episode (CLAUDE.md; PAPER_CHANGELOG P4c-14): the
+    parent never starts SUMO, every episode gets its own worker process."""
+    n_workers = max(1, min(workers, len(jobs)))
+    ctx = mp.get_context("spawn")
+    with ctx.Pool(processes=n_workers, maxtasksperchild=1) as pool:
+        return pool.map(episode_job, jobs, chunksize=1)
+
+
 # --------------------------------------------------------------------------
 # Part A: capacity sweep
 # --------------------------------------------------------------------------
@@ -413,7 +443,7 @@ def sweep_capacity(
     scenario_key: str, cfg: dict, fleet: Fleet, nets_dir: Path, workdir: Path,
     scale_grid: List[float], episode_s: float, extra_seeds: int,
     topology: Optional[Tuple] = None, name: Optional[str] = None,
-    base_veh_per_hour: float = DEFAULT_BASE_VEH_PER_HOUR,
+    base_veh_per_hour: float = DEFAULT_BASE_VEH_PER_HOUR, workers: int = 6,
 ) -> dict:
     """`topology`/`name`, when given (PAPER_CHANGELOG P4c-16, Bengaluru),
     bypass `_prepare_net`'s synthetic-grid-only lookup entirely -- pass
@@ -444,9 +474,10 @@ def sweep_capacity(
 
     # Pass 1: 1 seed across the full grid
     pass1 = []
-    for scale in scale_grid:
-        rundir = _write_run(name, net_path, fleet, cfg_run, od_pairs, od_shares, scale, workdir / f"{name}_s{scale}_seed0", base_veh_per_hour)
-        r = run_episode(rundir, cfg_run, fleet, seed=0)
+    jobs = [("capacity", _write_run(name, net_path, fleet, cfg_run, od_pairs, od_shares, scale,
+                                    workdir / f"{name}_s{scale}_seed0", base_veh_per_hour), cfg_run, fleet, 0)
+            for scale in scale_grid]
+    for scale, r in zip(scale_grid, run_isolated(jobs, workers)):
         offered = offered_veh_h(scale, n_od, base_veh_per_hour)
         pass1.append({"scale": scale, "offered": offered, "seeds": [r]})
         print(f"  {scale:6.2f} {offered:14.1f} {r['throughput_veh_h']:17.1f} "
@@ -463,12 +494,15 @@ def sweep_capacity(
 
     # Pass 2: extra seeds from the knee onward
     print(f"  knee at scale={scale_grid[knee_idx]:.2f} -- refining with {extra_seeds} more seed(s)")
+    keys, jobs = [], []
     for idx in range(knee_idx, len(scale_grid)):
         scale = scale_grid[idx]
         for seed in range(1, 1 + extra_seeds):
             rundir = _write_run(name, net_path, fleet, cfg_run, od_pairs, od_shares, scale, workdir / f"{name}_s{scale}_seed{seed}", base_veh_per_hour)
-            r = run_episode(rundir, cfg_run, fleet, seed=seed)
-            pass1[idx]["seeds"].append(r)
+            keys.append(idx)
+            jobs.append(("capacity", rundir, cfg_run, fleet, seed))
+    for idx, r in zip(keys, run_isolated(jobs, workers) if jobs else []):
+        pass1[idx]["seeds"].append(r)
 
     seed_means = [float(np.mean([s["throughput_veh_h"] for s in p["seeds"]])) for p in pass1]
     plateau_idx, capacity = _plateau_and_capacity(scale_grid, seed_means)
@@ -492,7 +526,7 @@ def sweep_capacity(
     # (not the sweep's shortened one).
     full_cfg = copy.deepcopy(cfg)
     rundir = _write_run(name, net_path, fleet, full_cfg, od_pairs, od_shares, scale_nominal, workdir / f"{name}_nominal_check", base_veh_per_hour)
-    nominal_r = run_episode(rundir, full_cfg, fleet, seed=0)
+    nominal_r = run_isolated([("capacity", rundir, full_cfg, fleet, 0)], 1)[0]
     episode_h = full_cfg["demand"]["episode_length_s"] / 3600.0
     print(
         f"  sanity check @ scale_nominal, {full_cfg['demand']['episode_length_s']:.0f}s episode: "
@@ -518,6 +552,9 @@ def sweep_capacity(
         "scale_grid": scale_grid,
         "offered": offered_arr.tolist(),
         "throughput_seed_mean": seed_means,
+        "throughput_per_seed": [[sd["throughput_veh_h"] for sd in p["seeds"]] for p in pass1],
+        "knee_found": bool(knee_found),
+        "n_od": n_od,
         "plateau_scales": [scale_grid[i] for i in plateau_idx],
         "capacity_veh_per_h": capacity,
         "scale_nominal": scale_nominal,
@@ -611,7 +648,31 @@ def run_hap_vs_mp(net_dir: Path, cfg: dict, fleet: Fleet, seed: int = 0) -> dict
         env.close()
 
 
-def dispersion_sweep(cfg: dict, fleet: Fleet, nets_dir: Path, workdir: Path, episode_s: float) -> None:
+def measure_movement_composition(net_dir: Path, cfg: dict, fleet: Fleet, seed: int = 0) -> dict:
+    """One GreedyHAP episode; returns each movement's accumulated true class counts."""
+    env = HAPLightEnv(str(net_dir), cfg, fleet, seed=seed, eta=0.0, estimator="area")
+    try:
+        obs = env.reset()
+        ctrl = GreedyHAP(env)
+        ctrl.reset()
+        info = env.info
+        totals: dict[str, dict[str, float]] = {}
+        truncated = False
+        while not truncated:
+            actions = ctrl.act(obs, info)
+            obs, _, truncated, info = env.step(actions)
+            for i in env.intersections:
+                for mv, counts in info["true_counts"][i].items():
+                    bucket = totals.setdefault(mv, {})
+                    for cls, n in counts.items():
+                        bucket[cls] = bucket.get(cls, 0.0) + n
+        return totals
+    finally:
+        env.close()
+
+
+def dispersion_sweep(cfg: dict, fleet: Fleet, nets_dir: Path, workdir: Path, episode_s: float,
+                     workers: int = 6) -> None:
     scenario_key = "s1_arterial"
     name = SCENARIOS[scenario_key]
     nodes, edges, entry_edges, exit_edges, net_path = _prepare_net(scenario_key, cfg, nets_dir, workdir)
@@ -634,11 +695,14 @@ def dispersion_sweep(cfg: dict, fleet: Fleet, nets_dir: Path, workdir: Path, epi
     last_shares = None
     last_fractions = None
     last_path_nodes = None
+    jobs, setups = [], []
     for d in DISPERSION_GRID:
         path_nodes_list, path_edges_list, fractions = classify_od_pairs(nodes, edges, od_pairs)
         od_shares = od_class_shares(fleet, fractions, d)
         rundir = _write_run(name, net_path, fleet, cfg_run, od_pairs, od_shares, scale, workdir / f"disp{d}")
-        r = run_hap_vs_mp(rundir, cfg_run, fleet, seed=0)
+        jobs.append(("hap_vs_mp", rundir, cfg_run, fleet, 0))
+        setups.append((d, path_nodes_list, fractions, od_shares))
+    for (d, path_nodes_list, fractions, od_shares), r in zip(setups, run_isolated(jobs, workers)):
         print(
             f"  {d:5.2f} {r['att']:8.1f} {r['aql']:8.2f} {r['pwd']:8.2f} "
             f"{r['two_w_wait']:8.1f} {r['disagreement_rate']:12.1%} {r['measured_dispersion']:14.3f}"
@@ -657,24 +721,7 @@ def dispersion_sweep(cfg: dict, fleet: Fleet, nets_dir: Path, workdir: Path, epi
 
     print("\nPer-movement MEASURED composition at d=1 (from one episode's true_counts, network-wide):")
     rundir = _write_run(name, net_path, fleet, cfg_run, od_pairs, last_shares, scale, workdir / "disp1_measure")
-    env = HAPLightEnv(str(rundir), cfg_run, fleet, seed=0, eta=0.0, estimator="area")
-    try:
-        obs = env.reset()
-        ctrl = GreedyHAP(env)
-        ctrl.reset()
-        info = env.info
-        totals: Dict[str, Dict[str, float]] = {}
-        truncated = False
-        while not truncated:
-            actions = ctrl.act(obs, info)
-            obs, reward, truncated, info = env.step(actions)
-            for i in env.intersections:
-                for mv, counts in info["true_counts"][i].items():
-                    bucket = totals.setdefault(mv, {})
-                    for cls, n in counts.items():
-                        bucket[cls] = bucket.get(cls, 0.0) + n
-    finally:
-        env.close()
+    totals = run_isolated([("composition", rundir, cfg_run, fleet, 0)], 1)[0]
 
     print(f"  {'movement':>28s} {'mass':>8s} {'2w':>6s} {'car':>6s} {'auto':>6s} {'bus':>6s} {'truck':>6s}")
     for mv, counts in sorted(totals.items(), key=lambda kv: -sum(kv[1].values()))[:20]:
@@ -704,7 +751,12 @@ def main() -> int:
     )
     ap.add_argument("--extra-seeds", type=int, default=2, help="additional seeds near/past the knee (total = 1 + this)")
     ap.add_argument("--dispersion-sweep", action="store_true", help="run the composition-dispersion deliverable instead of the capacity sweep")
-    ap.add_argument("--no-write", action="store_true", help="print results without writing back to --config")
+    ap.add_argument("--write-config", action="store_true",
+                    help="v2 behaviour: write the calibrated scales back into --config (v3: do not; "
+                         "values change through decision records)")
+    ap.add_argument("--no-write", action="store_true", help="accepted for old commands; read-only is now the default")
+    ap.add_argument("--workers", type=int, default=6, help="parallel SUMO processes (laptop: at most 6)")
+    ap.add_argument("--out", default=None, help="write the capacity-sweep results as JSON to this path")
     args = ap.parse_args()
 
     config_path = Path(args.config)
@@ -722,7 +774,8 @@ def main() -> int:
         workdir = Path(td)
 
         if args.dispersion_sweep:
-            dispersion_sweep(cfg, fleet, nets_dir, workdir, episode_s=600.0 if args.quick else 1800.0)
+            dispersion_sweep(cfg, fleet, nets_dir, workdir, episode_s=600.0 if args.quick else 1800.0,
+                             workers=args.workers)
             return 0
 
         if args.scenario == "bengaluru":
@@ -741,6 +794,7 @@ def main() -> int:
             result = sweep_capacity(
                 "bengaluru", cfg, fleet, nets_dir, workdir, scale_grid, episode_s, args.extra_seeds,
                 topology=topology, name="bengaluru", base_veh_per_hour=BENGALURU_BASE_VEH_PER_HOUR,
+                workers=args.workers,
             )
             print(f"\nBengaluru corridor capacity: {result['capacity_veh_per_h']:.1f} veh/h")
             print(f"  scale_nominal={result['scale_nominal']:.4f} (v/c~0.85)")
@@ -756,11 +810,20 @@ def main() -> int:
         results = {}
         for sk in scenario_keys:
             results[sk] = sweep_capacity(
-                sk, cfg, fleet, nets_dir, workdir, scale_grid, episode_s, args.extra_seeds
+                sk, cfg, fleet, nets_dir, workdir, scale_grid, episode_s, args.extra_seeds,
+                workers=args.workers,
             )
 
-        if not args.no_write:
+        if args.out:
+            out = Path(args.out)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            out.write_text(json.dumps({"scale_grid": scale_grid, "episode_s": episode_s,
+                                       "extra_seeds": args.extra_seeds, "results": results}, indent=2))
+            print(f"\nWritten {out}")
+        if args.write_config:
             write_back_config(config_path, results)
+        else:
+            print("\nRead-only: configs/default.yaml not changed (use a decision record).")
 
     return 0
 

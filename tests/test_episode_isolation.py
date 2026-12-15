@@ -82,6 +82,9 @@ SCRIPTS_WITH_PER_EPISODE_POOLS = [
     "scripts/check_greedy_reference.py",
     "scripts/benchmark_backend.py",
     "scripts/cas_set_size.py",
+    "scripts/calibrate.py",
+    "scripts/calibrate_demand.py",
+    "scripts/calibrate_estimator.py",
 ]
 
 
