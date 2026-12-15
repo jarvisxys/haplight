@@ -23,8 +23,8 @@ E4's cells need to be chosen with data, by a rule fixed now.
   (surge = `demand.surge`: x2.0 from 1800 s for 900 s).
 - Methods: FixedTime (Webster on peak flows, 0014), MaxPressure, GreedyHAP,
   GreedyHAP-SA (storage-aware, theta = `hap.storage_aware_theta`), CABP.
-- Seeds 7000-7005 (6 per cell, 540 episodes). **E4's confirmatory seeds will start at
-  8000; pilot episodes are never pooled with them or used in any confirmatory test.**
+- Seeds 7000-7005 (6 per cell, 540 episodes). **Pilot episodes are never pooled with E4's
+  confirmatory episodes or used in any confirmatory test** (seed range: amendment below).
 - Recorded per episode: deadlock and unserved demand (0014 definitions,
   window `evaluation.deadlock_window_s`), in-network count at the end, last arrival,
   largest gap between arrivals, ATT, AQL (weighted and vehicles), throughput, the old
@@ -47,3 +47,10 @@ E4's cells need to be chosen with data, by a rule fixed now.
 4. Theta: the activation rates under stress are reported (the author's E0 request).
    Any change to theta goes through a decision record and is fixed before E4 launches.
 5. The outcome is written up as a decision record before E4's prereg is committed.
+
+## Amendment (2026-12-15, minutes after launch, no results seen)
+
+The note above first said E4's confirmatory seeds start at 8000; E2 already used 8000-8019.
+E4's confirmatory seeds will be 9000 onwards (used by no other experiment). The pilot's
+seeds 7000-7005 overlap G01's 7000-7004, but G01 ran on the nominal nets and the pilot on
+stress-level route files, so no episode is shared; the pilot continues unchanged.
