@@ -33,13 +33,40 @@ def test_phase_strings(preserve):
                 yellow = env._phase_state_string(i, p, char="y")
                 if preserve:
                     assert green == env._phase_orig_state[i][p]
-                    assert "g" in green, "S1 programs have permissive turns"
                 else:
                     assert set(green) <= {"G", "r"}, "default: whole phase at priority"
+                # decision 0012: S1 is built with protected phasing, so both models agree
+                assert set(env._phase_orig_state[i][p]) <= {"G", "r"}
+                assert green == env._phase_orig_state[i][p]
                 assert len(yellow) == len(green)
                 assert all((g in "Gg") == (y == "y") for g, y in zip(green, yellow))
             assert set(env._all_red_string(i)) <= {"r", "s"}
             applied = env._traci.trafficlight.getRedYellowGreenState(i)
             assert applied == env._phase_state_string(i, env.info["current_phase"][i])
+    finally:
+        env.close()
+
+
+RESCO_ART = Path("D:/haplight-data/datasets/resco/run/arterial4x4")
+
+
+def test_default_model_refuses_permissive_links():
+    """A net whose programs have permissive 'g' links must not run under the
+    all-'G' model (it would remove their yielding, decision 0012)."""
+    if not RESCO_ART.exists():
+        pytest.skip("RESCO arterial4x4 not on this machine (fidelity-gate data)")
+    cfg = copy.deepcopy(CFG)
+    cfg["demand"]["episode_length_s"] = 60.0
+    env = HAPLightEnv(str(RESCO_ART), cfg, Fleet.from_config(cfg), seed=0, sublane_simulation=False)
+    try:
+        with pytest.raises(ValueError, match="permissive"):
+            env.reset()
+    finally:
+        env.close()
+    env = HAPLightEnv(str(RESCO_ART), cfg, Fleet.from_config(cfg), seed=0,
+                      sublane_simulation=False, preserve_link_states=True)
+    try:
+        env.reset()
+        assert any("g" in "".join(st) for st in env._phase_orig_state.values())
     finally:
         env.close()

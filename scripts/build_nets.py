@@ -843,6 +843,7 @@ def build_scenario(
     speed_ms: float = 13.89,
     base_veh_per_hour: float = 300.0,
     surge: Optional[dict] = None,
+    tls_layout: Optional[str] = None,
 ) -> None:
     outdir.mkdir(parents=True, exist_ok=True)
     nodes, edges, entry_edges, exit_edges = build_topology(
@@ -852,7 +853,10 @@ def build_scenario(
     edges_xml = _edges_xml(edges, lanes, lane_width, speed_ms)
 
     net_path = outdir / f"{name}.net.xml"
-    netconvert_build(outdir, nodes_xml, edges_xml, net_path, lefthand)
+    # decision 0012: approach-wise phasing, so no phase holds conflicting
+    # movements and the env's all-'G' phase strings are exact
+    netconvert_build(outdir, nodes_xml, edges_xml, net_path, lefthand,
+                     ["--tls.layout", tls_layout] if tls_layout else None)
 
     od_pairs = _od_pairs(entry_edges, exit_edges)
     path_nodes_list, path_edges_list, fractions = classify_od_pairs(nodes, edges, od_pairs)
@@ -1083,6 +1087,7 @@ def main() -> int:
             outbase / "arterial5", args.lefthand,
             resolve_demand_scale(cfg, "s1_arterial", args.demand_scale),
             dispersion, surge=cfg["demand"]["surge"] if args.surge else None,
+            tls_layout=s1.get("tls_layout"),
         )
 
     if args.scenario in ("s2", "all"):
@@ -1093,6 +1098,7 @@ def main() -> int:
             outbase / "grid4x4", args.lefthand,
             resolve_demand_scale(cfg, "s2_grid", args.demand_scale),
             dispersion, surge=cfg["demand"]["surge"] if args.surge else None,
+            tls_layout=s2.get("tls_layout"),
         )
 
     if args.scenario == "s3":

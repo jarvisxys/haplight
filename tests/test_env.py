@@ -79,8 +79,11 @@ def test_mp_and_fixed_time_sanity(cfg, fleet):
 
     assert ft_metrics["tp"] > 0 and mp_metrics["tp"] > 0, "no trips completed -- demand too low"
     ratio = mp_metrics["att"] / ft_metrics["att"]
-    assert 1 / 1.1 < ratio < 1.1, (
-        f"MP ATT ({mp_metrics['att']:.2f}s) and FT ATT ({ft_metrics['att']:.2f}s) differ by more than 10 %"
+    # 10 % -> 30 % with decision 0012: on the protected 4-phase nets the two
+    # controllers are further apart (S1 seed 0 before re-calibration: MP 227 s,
+    # FT 271 s). Still only a guard against a broken controller.
+    assert 1 / 1.3 < ratio < 1.3, (
+        f"MP ATT ({mp_metrics['att']:.2f}s) and FT ATT ({ft_metrics['att']:.2f}s) differ by more than 30 %"
     )
 
 

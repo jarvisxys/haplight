@@ -132,15 +132,17 @@ def test_cas_on_episode_contains_greedy(storage_aware, storage_ref):
             masks = {g: c.masks(info) for g, c in cas.items()}
             for i in env.intersections:
                 env_mask = info["action_masks"][i]
-                prev = None
                 for g in GRID:
                     m = masks[g][i]
                     assert m.any()
                     assert not (m & ~env_mask).any()
                     assert m[g_act[i]], f"greedy action not in CAS{g} at {i}"
-                    if prev is not None:
-                        assert (m | ~prev).all()
-                    prev = m
+                # nested wherever (gamma, C) are ordered in both coordinates;
+                # GRID is not a chain ((0.3, 0) vs (0, 5) depends on P*)
+                for g1 in GRID:
+                    for g2 in GRID:
+                        if g1[0] <= g2[0] and g1[1] <= g2[1]:
+                            assert (masks[g2][i] | ~masks[g1][i]).all(), (g1, g2, i)
                 n_checks += 1
                 n_larger += int(masks[(0.3, 0.0)][i].sum() > 1)
             drive = driver.masks(info)

@@ -125,7 +125,9 @@ def _prepare_net(scenario_key: str, cfg: dict, nets_dir: Path, workdir: Path):
 
     print(f"  (no {existing} -- run scripts/build_nets.py first; building a throwaway net)")
     net_path = workdir / f"{name}.net.xml"
-    netconvert_build(workdir, _nodes_xml(nodes), _edges_xml(edges, 3, 3.5, 13.89), net_path, True)
+    layout = cfg["scenarios"][scenario_key].get("tls_layout")  # decision 0012
+    netconvert_build(workdir, _nodes_xml(nodes), _edges_xml(edges, 3, 3.5, 13.89), net_path, True,
+                     ["--tls.layout", layout] if layout else None)
     return nodes, edges, entry_edges, exit_edges, net_path
 
 

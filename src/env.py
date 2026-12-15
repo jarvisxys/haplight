@@ -442,6 +442,16 @@ class HAPLightEnv:
                 key = tuple(sorted(seen_mv))
                 if not seen_mv or key in seen_keys:
                     continue
+                if "g" in state and not self.preserve_link_states:
+                    # decision 0012: the default model sets every link of a
+                    # phase to priority 'G', so a permissive 'g' link would
+                    # stop yielding to the conflicting stream it shares the
+                    # phase with. Build nets with protected (approach-wise)
+                    # phasing, or pass preserve_link_states=True.
+                    raise ValueError(
+                        f"{i}: phase {state!r} has permissive 'g' links; the all-'G' "
+                        f"signal model would remove their yielding (decision 0012)"
+                    )
                 seen_keys.add(key)
                 phi.append(seen_mv)
                 orig_states.append(state)

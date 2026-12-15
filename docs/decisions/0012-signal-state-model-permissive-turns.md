@@ -1,6 +1,6 @@
 # 0012 — The env gives permissive turns priority; this changes S1/S2 results
 
-Date: 2026-12-15. Status: **awaiting the author**. Nothing that runs by default has changed.
+Date: 2026-12-15. Status: **decided by the author: option C** (protected phasing). Applied.
 
 ## Finding
 
@@ -72,3 +72,25 @@ Recommendation: **C**, then re-run E0b calibration → E5 → G01 → E2 on the 
 keeps running on the server until the author decides. Its numbers are kept, marked
 all-G, and are not compared with runs on the new nets (CLAUDE.md: never compare runs from
 different pipelines).
+
+## Decision (author, 2026-12-15): C
+
+Applied:
+
+- `scenarios.s1_arterial.tls_layout` and `s2_grid.tls_layout` are set to `incoming`;
+  `build_nets.py` passes them to netconvert. S1 and S2 now have 4 approach-wise phases per
+  intersection, every link 'G'.
+- The env refuses a program with permissive 'g' links under the default model and points
+  here. `preserve_link_states=True` is needed for such nets (RESCO arterial4x4).
+- E5 was stopped at 13:27 + ~6 h. 9 of 42 jobs had finished. The partial results and logs
+  are in `D:\haplight-data\runs\server\E05` as all-G references.
+- E2 finished on the all-G nets (`results/E02`). PRIMARY (η = 0) was "supported": Page
+  p = 0.010 for AQL_veh, but the effect appears only at dispersion 1 (+17 %, CI
+  [−3 %, +40 %]). At η = 0.6 it was not supported. This is a superseded reference; E2 is
+  re-run on the new nets.
+- Test thresholds tied to the 2-phase nets were changed, with the reason in each test:
+  - zero-dispersion HAP–MP disagreement bound: 5 % → 10 % (measured 6.2 %);
+  - MP/FT sanity window: 10 % → 30 % (S1 seed 0 before re-calibration: MP 227 s, FT 271 s);
+  - the CAS nesting check now compares only (γ, C) pairs ordered in both coordinates. The
+    old chain assumption was false in general and was only exposed by 4 phases.
+- Next: E0c (`experiments/E00_revalidation/prereg_E0c.md`), then E5, G01 and E2 again.

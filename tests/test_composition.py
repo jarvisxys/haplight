@@ -38,6 +38,7 @@ def _build_s1(tmp_path: Path, cfg: dict, dispersion: float, tag: str, demand_sca
     build_scenario(
         "arterial5", 1, s1["n_intersections"], s1["spacing_m"], cfg, outdir,
         lefthand=True, demand_scale=demand_scale, composition_dispersion=dispersion,
+        tls_layout=s1.get("tls_layout"),
     )
     return outdir
 
@@ -119,10 +120,13 @@ def test_uniform_composition_makes_hap_equal_mp(tmp_path):
     n_decisions, disagreements = _hap_vs_mp_disagreement(net_dir, cfg, fleet)
     rate = disagreements / n_decisions if n_decisions else 0.0
     assert n_decisions > 0
-    assert rate < 0.05, (
+    # Bound 5% -> 10% with decision 0012: the v2 bound was set on 2-phase
+    # nets (one alternative per decision, ~1% measured); the protected
+    # 4-phase nets offer three alternatives, and measured 6.2% at seed 0.
+    assert rate < 0.10, (
         f"{disagreements}/{n_decisions} ({rate:.1%}) decisions disagreed at "
         f"composition dispersion 0 -- expected only sparse finite-sample "
-        f"noise (<5%), not a systematic difference"
+        f"noise (<10% with 4 phases), not a systematic difference"
     )
 
 

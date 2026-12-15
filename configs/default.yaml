@@ -285,10 +285,12 @@ scenarios:
   s1_arterial:
     n_intersections: 5
     spacing_m: 400
+    tls_layout: incoming   # decision 0012 (author: option C): approach-wise, no conflicting greens
   s2_grid:
     rows: 4
     cols: 4
     spacing_m: 300
+    tls_layout: incoming   # decision 0012
   s3_bengaluru:
     bbox: [77.67, 12.99, 77.80, 13.08]   # min_lon, min_lat, max_lon, max_lat
     netconvert_flags: ["--junctions.join", "--tls.guess-signals", "--tls.join"]
