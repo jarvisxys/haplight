@@ -10,7 +10,7 @@ Theorem 1, Propositions 1–2). Numerical checks: decision 0002 (`src/sfsim.py`)
 |---|---|
 | Lemma 1: a CAS action's pressure is within γ[P*]⁺ + C of the best | proved (deterministic) |
 | Lemma 2: the saturated-service correction does not depend on the policy | proved |
-| Theorem A (γ = 0): any CAS-constrained policy is strongly stable on int Λ, bound (K + K′ + NCΔt)/δ | proved **given** Theorem 1's comparison step (see "Inherited step") |
+| Theorem A (γ = 0): any CAS-constrained policy is strongly stable on int Λ, bound (K + K′ + NCΔt)/δ | proved, with Λ defined as in v2 but Σα = 1 (see "Inherited step") |
 | Corollary A1: with sensing error ε (Prop. 1) the margin becomes δ − c₁Δt ε | proved, same condition |
 | Corollary A2: g_min/g_max masks and clearance loss (P3, P4) | reduce to the greedy results: whatever is proved for greedy HAP under the same masks holds for CAS with NCΔt added per slot |
 | γ > 0 (P2, positive part) | proved only when every intersection's randomised-rule pressure is ≥ 0; general case **open**; numerics (0002) found no instability at γ = 0.3 |
@@ -119,16 +119,29 @@ I found no way around it without an extra assumption (e.g. Q_i ≥ −κ‖X‖ 
 open part of P2. Decision 0002's sfsim runs found no instability at γ = 0.3 even outside
 (1 − γ)Λ, so the obstruction may be in the proof, not the policy.
 
-## Inherited step to verify before submission
+## Inherited step: the comparison with a randomised rule (checked)
 
-Theorem A uses v2's comparison step: Δt (Σ_m x_m λ_m − Σ_i P_i*) ≤ −δ ‖X‖₁. The v2 sketch argues
-it from "max-weight dominates any randomised rule pointwise". With signed weights w_m and a phase
-structure that serves a whole phase (service is not downward closed), the randomised rule's
-slack vector g = μ s̄ − f′ may be positive on movements with w_m < 0, where Σ_m w_m g_m can be
-negative. The step is immediate when w ≥ 0 or when the slack can be matched exactly. It should
-be checked against the published proof (Varaiya 2013, Thm. 2; Wongpiromsarn et al. 2012 use
-positive-part weights) and the capacity-region definition aligned with whichever argument is
-used. This affects Theorem 1 and therefore everything built on it, not the CAS reduction itself.
+Theorem A uses v2's comparison step: Δt (Σ_m x_m λ_m − Σ_i P_i*) ≤ −δ ‖X‖₁. Under v2's own
+definition of Λ (eq. capregion: λ ≺ f(α), with f(α) the **net** service vector
+(I − Rᵀ)(μ ∘ s̄(α)), s̄_m = Σ_{φ∋m} α_{iφ}) the step holds, and the signed weights cause no
+trouble, because the inequality is multiplied by x ≥ 0, not by w:
+
+    Σ_m x_m λ_m ≤ Σ_m x_m [(I − Rᵀ)(μ ∘ s̄)]_m − δ′ ‖X‖₁ = Σ_m w_m μ_m s̄_m − δ′ ‖X‖₁
+               = Σ_i Σ_φ α_{iφ} P_i(φ) − δ′ ‖X‖₁ ≤ Σ_i P_i* − δ′ ‖X‖₁,
+
+using x^T (I − Rᵀ) v = ((I − R) x)^T v = w^T v. Two points for the paper:
+
+1. The last inequality ("max ≥ average") needs Σ_φ α_{iφ} = 1. v2 writes ≤ 1; with a sum below 1
+   and every phase pressure negative, the average can exceed the maximum. The definition should
+   say = 1 (the signal always shows some phase; clearance is handled by the frame argument).
+   Increasing α to reach 1 is not free under the net definition (more service on m adds inflow
+   downstream), so this is a definitional change, not a WLOG.
+2. The net-service region can be smaller than the natural one ("total flow
+   (I − Rᵀ)⁻¹λ ≤ μ ∘ s̄"), because (I − Rᵀ) is not monotone. Stability on int Λ is proved as
+   stated; calling greedy HAP *throughput-optimal* additionally needs Λ to equal the
+   stabilisable region, which this definition does not show. Varaiya (2013) works with the
+   natural region; the paper should either adopt his argument for that region or say
+   "stable on Λ" rather than "throughput-optimal". To check against the published proof.
 
 ## Storage-aware pressure
 
