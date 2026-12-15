@@ -43,7 +43,16 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src import metrics  # noqa: E402
 from src.cas import CertifiedActionSet
 from src.config import load_config, provenance
-from src.controllers import CABP, Controller, FixedTime, GreedyHAP, MaxPressure  # noqa: E402
+from src.controllers import (  # noqa: E402
+    CABP,
+    SOTL,
+    AdvancedMP,
+    Controller,
+    EfficientMP,
+    FixedTime,
+    GreedyHAP,
+    MaxPressure,
+)
 from src.env import HAPLightEnv  # noqa: E402
 from src.hap import Fleet  # noqa: E402
 from src.policy import HAPLightPolicy, movement_index_phases  # noqa: E402
@@ -80,6 +89,9 @@ CONTROLLER_NAMES = [
 ]
 # Direction each metric is "better" in -- used only to sign the paired delta
 # consistently (positive delta = HAPLight-RL better) in the printed table.
+# Extra classical columns (--add-controller): CABP (decision 0011), FixedTime-mean
+# (decision 0014), and the plan's remaining classical baselines (E1).
+ADD_CONTROLLERS = ["CABP", "FixedTime-mean", "SOTL", "EfficientMP", "AdvancedMP"]
 LOWER_IS_BETTER = {"att": True, "awt": True, "aql": True, "aql_veh": True, "tp": False, "pwd": True}
 
 
@@ -234,6 +246,12 @@ def run_episode(
             controller = FixedTime(env, cfg, fleet, net_dir=net_dir, design_flow="mean")
         elif controller_name == "MaxPressure":
             controller = MaxPressure(env)
+        elif controller_name == "SOTL":
+            controller = SOTL(env, cfg)
+        elif controller_name == "EfficientMP":
+            controller = EfficientMP(env)
+        elif controller_name == "AdvancedMP":
+            controller = AdvancedMP(env)
         elif controller_name == "GreedyHAP":
             controller = GreedyHAP(env)
         elif controller_name == "CABP":
@@ -337,7 +355,7 @@ def main() -> int:
                           "(keys: " + ", ".join(sorted(BASELINE_DISPLAY.values())) + ", com_mp, ippo)")
     ap.add_argument("--tripinfo-delay", action="store_true",
                     help="also record mean SUMO timeLoss per trip (RESCO's delay; fidelity gate G02)")
-    ap.add_argument("--add-controller", action="append", default=[], choices=["CABP", "FixedTime-mean"],
+    ap.add_argument("--add-controller", action="append", default=[], choices=ADD_CONTROLLERS,
                      help="extra classical controller column, repeatable (decision 0011)")
     args = ap.parse_args()
 
