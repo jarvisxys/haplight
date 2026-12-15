@@ -119,7 +119,7 @@ Implementation only; the method above is unchanged.
    ultralytics` overlay pulled a CPU-only torch and was abandoned before any inference), so
    no AGPL code is imported by this repository.
 
-## Amendment 3 (2026-12-16, 05:05 IST, before any YOLO output was analysed)
+## Amendment 3 (2026-12-16, 04:50 IST, before any YOLO output was analysed)
 
 Only a 5-image smoke run of YOLO had been seen, as a check that it runs.
 
