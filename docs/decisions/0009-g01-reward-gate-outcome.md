@@ -36,9 +36,12 @@ while queues on the minor approaches grow.
 HAPLight-RL therefore optimises queue length, while E5's selection rule and the main table
 use ATT. This does not invalidate anything pre-registered, but the paper should not
 present ATT as the quantity the policy optimises. It fits the author's framing
-(robustness, gridlock, certificate; decision 0004). **For the author:** whether E1 should
-also report a reward-aligned primary metric (AQL) next to ATT. Until told otherwise, E1 keeps
-ATT as pre-registered and reports AQL (both units) beside it.
+(robustness, gridlock, certificate; decision 0004).
+
+**Author decision (2026-12-15):** E1 reports AQL beside ATT as a primary metric. The E1
+pre-registration names both as primary, AQL in weight units and in vehicles (corrected,
+decision 0007), each its own (scenario, metric) Holm family as the plan's statistics section
+specifies, with gridlock counts beside every ATT column.
 
 ## Side finding 2: ATT is censored in gridlocked episodes
 

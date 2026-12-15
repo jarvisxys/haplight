@@ -216,7 +216,8 @@ Last updated: 2026-12-15 (evening: E5 on the server, G01 passed, E2 running on t
   double count does not reorder controllers). Side findings: AQL and ATT rank controllers
   differently (rho 0.51 on S1: FixedTime has the best ATT but high AQL), so the RL reward is
   queue-aligned, not ATT-aligned; ATT is censored in gridlocked episodes (report with gridlock
-  counts and medians). Open for the author: report AQL beside ATT as a primary in E1.
+  counts and medians). **Author decided: E1 reports AQL (weight units and vehicles)
+  beside ATT as a primary metric**; the E1 prereg must say so.
 - `build_nets.py --surge` (E4's 15-min surge from `demand.surge`; default builds unchanged).
 - **E2 (H1 dose-response) running on the laptop** (tag `prereg-E02`, S2, dispersion 0-1,
   MP / GreedyHAP / FixedTime, count estimator, eta 0 primary, seeds 8000-8019, 600 episodes,
