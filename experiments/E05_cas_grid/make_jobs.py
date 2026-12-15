@@ -16,5 +16,5 @@ for sc in ("s2", "s1"):
                    f" && uv run python -m scripts.evaluate_policy --scenario {sc} --checkpoint $ck {extra}"
                    f" --seeds {VAL} --etas 0 0.6 --n-workers 8")
             lines.append(f"e05_{arm}_{sc}_s{seed}\t{cmd}")
-Path(__file__).with_name("jobs.tsv").write_text("\n".join(lines) + "\n")
+Path(__file__).with_name("jobs.tsv").write_text("\n".join(lines) + "\n", newline="\n")
 print(len(lines), "jobs")

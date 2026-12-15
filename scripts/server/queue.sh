@@ -15,5 +15,5 @@ run_one() {
   echo "end $name rc=$rc $(date -Is)"
 }
 export -f run_one; export runs
-grep -v '^\s*$' "$jobfile" | tr '\n' '\0' | xargs -0 -P "$par" -I{} bash -c 'run_one "$@"' _ {}
+tr -d '\r' < "$jobfile" | grep -v '^\s*$' | tr '\n' '\0' | xargs -0 -P "$par" -I{} bash -c 'run_one "$@"' _ {}
 echo "queue finished $(date -Is)"
