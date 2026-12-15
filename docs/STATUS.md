@@ -321,12 +321,49 @@ Last updated: 2026-12-15 (night: 0014 author decision; 0015 G01r/E2r outcomes; E
 - Seed ranges in use: 100-119 validation, 2000-2029 E1 test (draft), 5000+/6000+ calibration and
   diagnostics, 7000-7005 G01 and D05, 8000-8019 E2, 9000+ E4.
 
+## UVH-26 setup, E3/E10 drafts, CAS proof draft (2026-12-16, night)
+- **UVH-26 downloaded** (val split 5,297 images, 63,497 MV boxes; RT-DETRv2-X and YOLOv11-X
+  weights) to `D:\haplight-data\datasets\uvh26`. Kernel method fixed and tagged before any
+  detector output (`method-uvh26-kernel`): conf 0.5 (0.3/0.7 sensitivity), one class per object,
+  cardinality-first Hungarian matching at IoU 0.5, bootstrap 10,000, rows with < 100 matches
+  fall back to synthetic. The paper's mAP is on a NON-public 400-image gold test set, so the
+  pipeline check against its Table 7 (RT-DETR-X 0.5652) is coarse (tolerance 0.10).
+- **Vision env** `vision/pyproject.toml` (GPU torch 2.7.1 cu126 + onnx/onnxruntime; venv at
+  `D:\haplight-data\vision\.venv`, cache `D:\haplight-data\uv-cache`; run with
+  `UV_PROJECT_ENVIRONMENT=D:/haplight-data/vision/.venv uv run --project vision ...`). RT-DETR
+  code (Apache) cloned at `D:\haplight-data\vision\RT-DETR`. YOLO runs only via the
+  Ultralytics CLI (its .pt pickle was inspected: only ultralytics/torch/collections globals).
+  Scripts: `vision/uvh26_infer_rtdetr.py`, `uvh26_coco_check.py`, `uvh26_kernel.py`
+  (tests `tests/test_uvh26_kernel.py`).
+- **Inference queued** behind the D05 pilot (laptop RAM): scratchpad `uvh_pipeline.sh` waits
+  for `D05_deadlock_pilot/episodes.csv`, then RT-DETR smoke + full run + COCO check, then
+  YOLO. Outputs `D:\haplight-data\runs\E03_uvh26`. Then run `uvh26_kernel.py` (main env)
+  and write the kernel decision record (values into `sensing.empirical`, `sensing.kernel`).
+- **Sensing:** opt-in `sensing.kernel: empirical` (C = (1-eta)I + eta K_emp, per-class dropout
+  eta q_c); default synthetic, RNG stream unchanged (`tests/test_sensing_kernel.py`).
+- **E3 prereg draft** (`experiments/E03_robustness/prereg_DRAFT.md`): S2/S3, 2 kernels x 6 eta,
+  slope of relative ATT, hierarchical bootstrap, test seeds 3000-3019. Open: metric for
+  deadlocked episodes (proposal: insertion-delay ATT).
+- **E10 pre-registered** (tag `prereg-E10`): `scripts/deployability.py` (in-situ latency, CAS
+  time, payload bytes) + `vision/onnx_check.py`. Dry run, random weights, S1: 23,650 params,
+  ONNX matches torch logits to 1.2e-7 (argmax 100 %), ONNX Runtime 0.064 ms per intersection
+  (one thread), torch eager ~2 ms, CAS 0.07 ms, 160 B per intersection per 5 s. Final run needs
+  E1's checkpoint.
+- **Theory** `docs/theory/cas_stability.md` (draft for the author): for gamma = 0 every
+  CAS-constrained policy inherits Theorem 1 with K + N C dt (the policy enters the drift only
+  through sum P_i(phi_i)); sensing error, g_max override and clearance reduce to the greedy
+  results. gamma > 0 (P2 positive part) is open. **Flag:** Theorem 1's comparison step with
+  signed weights should be checked against Varaiya 2013 before submission.
+- **D05 partial** (270/540): no deadlock for any method on S1 (up to v/c 1.35) or S2 (up to
+  1.20). Waiting for S2 1.35/surge and S3.
+- Seed ranges: add 3000-3019 E3 test (draft).
+
 ## Next steps (plan Sec. 15)
 1. ~~Fix the stale first observation after `reset()` under libsumo~~ (done 2026-11-04).
 2. ~~Backend parity test and per-episode speed benchmark~~ (done 2026-11-04).
 3. ~~Confirm the college server's CPU cores, RAM, OS and access method~~ (done 2026-12-15).
 4. E0 re-validation (C1/C2 seeded, capacity, a_bar, filter B).
-5. Download UVH-26 to `D:\haplight-data\datasets`.
+5. ~~Download UVH-26 to `D:\haplight-data\datasets`~~ (done 2026-12-16).
 6. ~~Implement CAS with tests, wire it into training, store-and-forward theorem checker~~
    (done 2026-12-15: `src/cas.py`, `scripts/train.py --action-set cas`, `src/sfsim.py`).
 7. ~~P01 CAS pilot on S1~~ (done 2026-12-15, gate passed, decision 0003).
