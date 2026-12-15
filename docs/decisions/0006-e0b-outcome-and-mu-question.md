@@ -16,9 +16,8 @@ Date: 2026-12-15. Pre-registration `experiments/E00_revalidation/prereg_E0b.md` 
 | R5 | max true visible occupancy at v/c 1.05 | — | 1.154, just outside [0.85, 1.15] | κ = P99.9 = 0.947 |
 | D01 | median positive P* (greedy, η 0 / 0.6) | 24.6 / 14.5 (old μ) | S1 19.0 / 20.9, S2 11.3 / 11.4 | E5 grid unchanged |
 
-**Applied after the author's μ decision (end of this record).** Each of these depends on μ: capacity, ā_m counts and
-occupancy were all measured under GreedyHAP with the 0.2533 μ. They are applied after the μ
-question below is settled.
+**Applied after the author's μ decision (end of this record).** Each of these depends on μ:
+capacity, ā_m counts and occupancy were all measured under GreedyHAP with the 0.2533 μ.
 
 ## Applied now: fixed-time uses critical-lane Webster
 
