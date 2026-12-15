@@ -268,3 +268,73 @@ def test_reset_observation_not_stale_after_previous_simulation(second_start, fre
     finally:
         env_a.close()
         env_b.close()
+
+
+# -- intersection queue: each stopped vehicle once (decision 0007) ----------
+
+def _independent_intersection_queue(env, i: str):
+    """(vehicles, weighted) stopped within the catchment on the incoming
+    lanes of i, each lane visited once, from raw traci queries."""
+    traci = env._traci
+    rho = env.fleet.rho
+    lanes = {ln for lns in env._lane_sets[i].values() for ln in lns}
+    n = w = 0.0
+    for lane in lanes:
+        lane_len = env._lane_length.get(lane)
+        if lane_len is None:
+            continue
+        for vid in traci.lane.getLastStepVehicleIDs(lane):
+            if traci.vehicle.getSpeed(vid) >= env.stop_speed:
+                continue
+            dist = lane_len - traci.vehicle.getLanePosition(vid)
+            if 0.0 <= dist <= env.catchment_len:
+                n += 1
+                w += rho[env._class_of_vtype(traci.vehicle.getTypeID(vid))]
+    return n, w
+
+
+@pytest.mark.parametrize("scenario", ["s1", "s2"])
+def test_queue_history_counts_shared_lanes_once(scenario):
+    """AQL's per-intersection queue must equal the unique-lane ground truth.
+    Before decision 0007 it was sum(info["true_queues"][i]), which counts a
+    stopped vehicle in a shared lane once per movement using the lane
+    (about 1.8x on S1 and S2). The second assertion proves this test would
+    have caught that."""
+    net_dir = NET_DIRS[scenario]
+    if not net_dir.exists():
+        pytest.skip(f"run scripts/build_nets.py first ({net_dir} missing)")
+
+    cfg = _short_cfg()
+    fleet = Fleet.from_config(cfg)
+    env = HAPLightEnv(str(net_dir), cfg, fleet, seed=0, eta=0.0, estimator="area")
+    try:
+        env.reset()
+        info = env.info
+        n_nonzero = 0
+        movement_sum = unique_sum = 0.0
+        for _ in range(30):
+            _, _, truncated, info = env.step(
+                {i: info["current_phase"][i] for i in env.intersections}
+            )
+            veh = env.true_queue_veh_history()[-1]
+            wq = env.true_queue_history()[-1]
+            for i in env.intersections:
+                n_exp, w_exp = _independent_intersection_queue(env, i)
+                assert veh[i] == pytest.approx(n_exp, abs=1e-6), (scenario, i)
+                assert wq[i] == pytest.approx(w_exp, abs=1e-6), (scenario, i)
+                n_nonzero += n_exp > 0
+                r_u = env._compute_reward(info, env._last_switching, form="total_queue_unique")[i]
+                pen = env.c_switch if env._last_switching[i] else 0.0
+                assert r_u == pytest.approx(-w_exp / env.obs_x_ref - pen, abs=1e-9)
+                movement_sum += sum(info["true_queues"][i].values())
+                unique_sum += wq[i]
+            if truncated:
+                break
+    finally:
+        env.close()
+
+    assert n_nonzero >= 10, "vacuous: too few non-empty intersections sampled"
+    assert movement_sum > 1.2 * unique_sum, (
+        "per-movement sum no longer exceeds the unique-lane queue; the "
+        "double-counting this test guards against is not exercised"
+    )

@@ -666,7 +666,9 @@ def _run_metrics_episode(controller_name: str, name: str, cfg: dict, net_dir: st
         while not truncated:
             actions = controller.act(obs, info)
             obs, reward, truncated, info = env.step(actions)
-        m = _metrics.compute(env.completed_trips(), env.true_queue_history(), fleet, cfg, env.gmax_activation_rate())
+        m = _metrics.compute(env.completed_trips(), env.true_queue_history(), fleet, cfg,
+                             env.gmax_activation_rate(),
+                             queue_veh_history=env.true_queue_veh_history())
         m["gridlock"] = 1.0 if env.pending_count() > 0 else 0.0
     finally:
         env.close()

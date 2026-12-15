@@ -152,6 +152,7 @@ def validate_one_form(
                 env.completed_trips(), env.true_queue_history(), fleet, cfg,
                 env.gmax_activation_rate(),
                 filter_activation_rate=activation if not np.isnan(activation) else 0.0,
+                queue_veh_history=env.true_queue_veh_history(),
             )
         finally:
             env.close()

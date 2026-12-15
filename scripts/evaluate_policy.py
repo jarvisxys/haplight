@@ -50,7 +50,7 @@ from src.ppo import select_action  # noqa: E402
 from src.safety_filter import SafetyFilter, calibrate_threshold  # noqa: E402
 
 SCENARIO_NET = {"s1": "arterial5", "s2": "grid4x4"}
-METRIC_KEYS = ["att", "awt", "aql", "tp", "pwd"]
+METRIC_KEYS = ["att", "awt", "aql", "aql_veh", "tp", "pwd"]
 GRIDLOCK_KEY = "gridlock"  # binary per-episode: env.pending_count() > 0 at truncation
 
 # Phase 5 (PAPER_CHANGELOG P5-1): display name -> src.rl_baselines key.
@@ -75,7 +75,7 @@ CONTROLLER_NAMES = [
 ]
 # Direction each metric is "better" in -- used only to sign the paired delta
 # consistently (positive delta = HAPLight-RL better) in the printed table.
-LOWER_IS_BETTER = {"att": True, "awt": True, "aql": True, "tp": False, "pwd": True}
+LOWER_IS_BETTER = {"att": True, "awt": True, "aql": True, "aql_veh": True, "tp": False, "pwd": True}
 
 
 def wilson_ci(k: int, n: int, z: float = 1.959963985) -> tuple[float, float]:
@@ -256,6 +256,7 @@ def run_episode(
         m = metrics.compute(
             env.completed_trips(), env.true_queue_history(), fleet, cfg,
             env.gmax_activation_rate(), filter_activation_rate=activation,
+            queue_veh_history=env.true_queue_veh_history(),
         )
         # First-class deadlock signal (pre-registered classification, see
         # PAPER_CHANGELOG P4c thread): the insertion backlog never clears by

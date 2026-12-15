@@ -48,6 +48,12 @@ from src.hap import (  # noqa: E402
 )
 from src.sensing import SensingModel  # noqa: E402
 
+# rl.reward.form values. "total_queue_unique" is decision 0007's variant of
+# "total_queue" that counts each stopped vehicle once.
+REWARD_FORMS = (
+    "pressure_all", "total_queue", "total_queue_unique", "served_pressure", "pressure_raw",
+)
+
 # ---------------------------------------------------------------------------
 # SUMO bootstrap
 # ---------------------------------------------------------------------------
@@ -182,9 +188,8 @@ class HAPLightEnv:
 
         self.c_switch = float(cfg["rl"]["reward"]["c_switch"])
         self.reward_form = cfg["rl"]["reward"].get("form", "pressure_all")
-        assert self.reward_form in ("pressure_all", "total_queue", "served_pressure", "pressure_raw"), (
-            f"unknown rl.reward.form {self.reward_form!r}"
-        )
+        assert self.reward_form in REWARD_FORMS, f"unknown rl.reward.form {self.reward_form!r}"
+
 
         # Three independent, reproducible seed streams (paper robustness
         # sweeps must not let SUMO's own stochastic realisation and the
@@ -235,11 +240,14 @@ class HAPLightEnv:
         self._vehicle_shadow: Dict[str, dict] = {}
         self._completed_trips: List[dict] = []
         self._queue_history: List[Dict[str, float]] = []
+        self._queue_veh_history: List[Dict[str, float]] = []
+        self._approach_lanes: Dict[str, List[str]] = {}
         self._gmax_events = 0
         self._gmax_total = 0
         self._green_steps = 0
         self._total_steps = 0
         self._last_action: Dict[str, int] = {}
+        self._last_switching: Dict[str, bool] = {}
 
         self.action_masks: Dict[str, np.ndarray] = {}
         self.true_queues: Dict[str, Dict[str, float]] = {}
@@ -323,6 +331,7 @@ class HAPLightEnv:
         self._vehicle_shadow = {}
         self._completed_trips = []
         self._queue_history = []
+        self._queue_veh_history = []
         self._gmax_events = 0
         self._gmax_total = 0
         self._green_steps = 0
@@ -365,6 +374,11 @@ class HAPLightEnv:
                     lane_sets[mv].append(from_lane)
             self._link_mv[i] = link_mv
             self._lane_sets[i] = lane_sets
+            # Decision 0007: every incoming lane of i, once. Turns share
+            # lanes with the through movement, so summing per-movement
+            # queues counts a stopped vehicle in a shared lane once per
+            # movement that may use the lane.
+            self._approach_lanes[i] = sorted({ln for lns in lane_sets.values() for ln in lns})
 
             logics = traci.trafficlight.getAllProgramLogics(i)
             prog = logics[0]
@@ -586,6 +600,7 @@ class HAPLightEnv:
                 want = cur
             final_action[i] = want
             switching[i] = want != cur
+        self._last_switching = dict(switching)
 
         # 3. clearance + green, ticked at sim_step_s resolution. A switching
         #    step spends the first yellow_s+all_red_s seconds on clearance;
@@ -654,9 +669,11 @@ class HAPLightEnv:
 
         reward = self._compute_reward(info, switching)
 
-        self._queue_history.append(
-            {i: sum(info["true_queues"][i].values()) for i in self.intersections}
-        )
+        # Decision 0007: per-intersection queue counts each stopped vehicle
+        # once (unique incoming lanes), not sum(info["true_queues"][i]),
+        # which double-counts shared lanes (about 1.8x on S1/S2).
+        self._queue_history.append(dict(info["true_queue_total"]))
+        self._queue_veh_history.append(dict(info["true_queue_total_veh"]))
         self._last_action = dict(final_action)
         self.info = info
 
@@ -836,7 +853,13 @@ class HAPLightEnv:
         return self._completed_trips
 
     def true_queue_history(self) -> List[Dict[str, float]]:
+        """Per decision step {intersection: weighted stopped queue}, each
+        stopped vehicle counted once (decision 0007)."""
         return self._queue_history
+
+    def true_queue_veh_history(self) -> List[Dict[str, float]]:
+        """As true_queue_history(), in vehicles rather than weight units."""
+        return self._queue_veh_history
 
     def gmax_activation_rate(self) -> float:
         return self._gmax_events / self._gmax_total if self._gmax_total else float("nan")
@@ -934,6 +957,20 @@ class HAPLightEnv:
                     per_lane_running.setdefault(lane, {})
                     per_lane_running[lane][vclass] = per_lane_running[lane].get(vclass, 0.0) + 1.0
         self._per_lane_running_fixed_range = per_lane_running_fixed_range
+
+        # Decision 0007: unique-lane intersection totals (weighted and in
+        # vehicles); see _approach_lanes.
+        rho = self.fleet.rho
+        self._true_total: Dict[str, float] = {}
+        self._true_total_veh: Dict[str, float] = {}
+        for i in self.intersections:
+            w = n_veh = 0.0
+            for lane in self._approach_lanes.get(i, ()):
+                for cls, n in per_lane_true.get(lane, {}).items():
+                    w += rho[cls] * n
+                    n_veh += n
+            self._true_total[i] = w
+            self._true_total_veh[i] = n_veh
 
         def agg_lanes(lanes: Sequence[str], src: Dict[str, Dict[str, float]]) -> Dict[str, float]:
             out: Dict[str, float] = {}
@@ -1057,6 +1094,8 @@ class HAPLightEnv:
 
         info = {
             "true_queues": true_queues,
+            "true_queue_total": dict(self._true_total),
+            "true_queue_total_veh": dict(self._true_total_veh),
             "true_w": true_w,
             "true_counts": true_counts,
             "x_hat": x_hat,
@@ -1110,7 +1149,9 @@ class HAPLightEnv:
             obs[i] = np.clip(arr, -clip, clip)
         return obs
 
-    def _compute_reward(self, info, switching: Dict[str, bool]) -> Dict[str, float]:
+    def _compute_reward(
+        self, info, switching: Dict[str, bool], form: str | None = None,
+    ) -> Dict[str, float]:
         """rl.reward.form selects the reward functional (PAPER_CHANGELOG
         P4-3 -- Eq. 12's "pressure_all" summed over ALL movements is NOT the
         Appendix A drift term, which is served-only: Sigma_m mu_m w_m S_m
@@ -1122,7 +1163,11 @@ class HAPLightEnv:
             pressure summed over every movement at i, service-indicator-free.
           - "total_queue": -(1/x_ref) * sum of true (unweighted-by-mu) queue
             mass at i -- monotone in congestion, exactly the quantity
-            Theorem 1's strong-stability bound controls.
+            Theorem 1's strong-stability bound controls. Summed per
+            movement, so a stopped vehicle in a shared lane counts once
+            per movement using the lane (decision 0007).
+          - "total_queue_unique": as "total_queue", each stopped vehicle
+            counted once (unique incoming lanes, decision 0007).
           - "served_pressure": +(1/(mu_ref*x_ref)) * sum of mu_m*w_m over
             ONLY the movements served by the phase actually executed this
             step -- the real Appendix A drift term, service indicator
@@ -1155,16 +1200,21 @@ class HAPLightEnv:
             both -- do not confuse the three. Never used by HAPLight-RL
             itself.
         """
+        form = self.reward_form if form is None else form
+        assert form in REWARD_FORMS, f"unknown reward form {form!r}"
         reward = {}
         scale = 1.0 / (self.obs_mu_ref * self.obs_x_ref)
         for i in self.intersections:
-            if self.reward_form == "total_queue":
+            if form == "total_queue":
                 r = -sum(info["true_queues"][i].values()) / self.obs_x_ref
-            elif self.reward_form == "served_pressure":
+            elif form == "total_queue_unique":
+                # Decision 0007: each stopped vehicle once (unique lanes).
+                r = -info["true_queue_total"][i] / self.obs_x_ref
+            elif form == "served_pressure":
                 served_movs = self.phases[i][self._current_phase_idx[i]]
                 served = sum(self.mu[i][mv] * info["true_w"][i][mv] for mv in served_movs)
                 r = scale * served
-            elif self.reward_form == "pressure_raw":
+            elif form == "pressure_raw":
                 served_movs = self.phases[i][self._current_phase_idx[i]]
                 served_raw = sum(info["true_w"][i][mv] for mv in served_movs)
                 r = served_raw / self.obs_x_ref

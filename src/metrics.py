@@ -6,7 +6,10 @@ Built from src.env.HAPLightEnv.completed_trips() (per-vehicle records) and
 ground-truth channels that never touch SensingModel.
 
 `aql` is in active weight units (fleet.rho), not vehicle counts, per
-PLAN.md. `pwd` is passenger-weighted (fleet.occupancy). `fuel`/`co2` are
+PLAN.md; `aql_veh` is the same queue in vehicles. Both count each stopped
+vehicle once (decision 0007): the env's history sums unique incoming lanes,
+so runs from before that fix (movement sums over shared lanes, about 1.8x)
+are not comparable on these two keys. `pwd` is passenger-weighted (fleet.occupancy). `fuel`/`co2` are
 SUMO's native per-episode totals: fuel in ml, CO2 in mg -- not silently
 converted to litres/kg.
 """
@@ -42,6 +45,7 @@ def compute(
     cfg: dict,
     gmax_activation_rate: float,
     filter_activation_rate: float = 0.0,
+    queue_veh_history: List[Dict[str, float]] | None = None,
 ) -> dict:
     episode_h = cfg["demand"]["episode_length_s"] / 3600.0
 
@@ -65,6 +69,10 @@ def compute(
         aql = float(np.mean(totals))
     else:
         aql = float("nan")
+    if queue_veh_history:
+        aql_veh = float(np.mean([sum(step.values()) for step in queue_veh_history]))
+    else:
+        aql_veh = float("nan")
 
     fuel = float(sum(t.get("fuel_ml", 0.0) for t in trips))
     co2 = float(sum(t.get("co2_mg", 0.0) for t in trips))
@@ -78,6 +86,7 @@ def compute(
         "att": att,
         "awt": awt,
         "aql": aql,
+        "aql_veh": aql_veh,
         "ad": ad,
         "tp": tp,
         "pwd": pwd,
