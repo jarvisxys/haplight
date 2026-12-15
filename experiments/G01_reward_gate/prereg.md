@@ -54,3 +54,12 @@ AQL. ρ is Spearman's rank correlation, over the 9 controllers, between mean ret
 - ρ between −AQL and −ATT, which says whether the paper's two main metrics agree.
 - The per-intersection ratio of the old movement-sum queue to the unique queue, from the
   two `total_queue` returns.
+
+## Amendment: re-run on the protected nets (2026-12-15, before the re-run's launch)
+
+Decision 0012 (author's option C) rebuilt S1 and S2 with protected phasing; decision 0013
+recalibrated them (E0c). The first G01 (all-'G' 2-phase nets, decision 0009) is kept as a
+superseded reference. The re-run uses this prereg unchanged (controllers, seeds, η, forms,
+measure, rule) on the server (`jobs_r2.tsv`, output `runs/G01r/`), after 0013 is complete and
+before the E5 re-run, so that rule 3 is known before E5's compute is spent. Tag
+`prereg-G01-r2`.
