@@ -76,3 +76,10 @@ pooled with or compared against the re-run. The re-run uses this prereg unchange
 seeds, budget, validation seeds, decision rule), with job names `e05r_*` and outputs under
 `runs/E05r` (`make_jobs.py`). It launches after decision 0013 is complete, on one code
 revision recorded in every run; tag `prereg-E05C-r2`.
+
+Also before the re-run's launch (decision 0014, author): "FixedTime" is Webster on each
+movement's peak-period flow (`fixed_time.design_flow: peak`), so the reference baseline and
+the eligibility bound use that plan. The gridlock count in the rule is unchanged (episodes
+ending with vehicles waiting to enter); the evaluation also records `deadlock` (no trip
+completed in the last 300 s with vehicles in the network) and `unserved_end`, and the E5
+record reports them beside it.

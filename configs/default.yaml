@@ -121,6 +121,7 @@ hap:
 # --- Fixed-time baseline (Webster on true demand) -----------------------------
 fixed_time:
   webster: lane        # critical lanes, Webster 1958 (decision 0006); movement = v2 max q_m/mu_m per phase
+  design_flow: peak    # Webster design flows: peak = each movement's peak 10-min profile flow (decision 0014); mean = hourly mean
 
 # --- Sensing noise model (paper Sec. V-E) ------------------------------------
 sensing:
@@ -342,6 +343,7 @@ demand:
 # --- Evaluation protocol (paper Table IV, Table VII) -------------------------
 evaluation:
   seeds: [0, 1, 2, 3, 4]
+  deadlock_window_s: 300    # deadlock = vehicles in the network, no trip completed in this window (decision 0014)
   main_episodes_per_seed: 30
   robustness_episodes_per_seed: 20
   mpe_att_relative: 0.02    # pre-registered minimum practically relevant effect

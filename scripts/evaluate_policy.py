@@ -54,6 +54,8 @@ SCENARIO_NET = {"s1": "arterial5", "s2": "grid4x4", "s3": "omr4"}
 METRIC_KEYS = ["att", "awt", "aql", "aql_veh", "tp", "pwd"]
 DELAY_KEY = "delay_timeloss"  # only with --tripinfo-delay (G02)
 GRIDLOCK_KEY = "gridlock"  # binary per-episode: env.pending_count() > 0 at truncation
+# Decision 0014: the gridlock flag above is unserved demand; these separate it from deadlock.
+END_KEYS = ["unserved_end", "unserved_demand", "in_network_end", "deadlock"]
 
 # Phase 5 (PAPER_CHANGELOG P5-1): display name -> src.rl_baselines key.
 # "colight" is ALWAYS displayed as the precise variant name -- this port is
@@ -227,6 +229,9 @@ def run_episode(
     try:
         if controller_name == "FixedTime":
             controller = FixedTime(env, cfg, fleet, net_dir=net_dir)
+        elif controller_name == "FixedTime-mean":
+            # Secondary column (decision 0014): Webster on hourly mean flows.
+            controller = FixedTime(env, cfg, fleet, net_dir=net_dir, design_flow="mean")
         elif controller_name == "MaxPressure":
             controller = MaxPressure(env)
         elif controller_name == "GreedyHAP":
@@ -282,6 +287,8 @@ def run_episode(
         # episode end. Computed before env.close() -- pending_count() reads
         # live SUMO state.
         m[GRIDLOCK_KEY] = 1.0 if env.pending_count() > 0 else 0.0
+        m.update(metrics.end_state(env.completed_trips(), env._sim_time, env.pending_count(),
+                                   env.in_network_count(), float(cfg["evaluation"]["deadlock_window_s"])))
     finally:
         env.close()
     if tripinfo_dir is not None:
@@ -330,7 +337,7 @@ def main() -> int:
                           "(keys: " + ", ".join(sorted(BASELINE_DISPLAY.values())) + ", com_mp, ippo)")
     ap.add_argument("--tripinfo-delay", action="store_true",
                     help="also record mean SUMO timeLoss per trip (RESCO's delay; fidelity gate G02)")
-    ap.add_argument("--add-controller", action="append", default=[], choices=["CABP"],
+    ap.add_argument("--add-controller", action="append", default=[], choices=["CABP", "FixedTime-mean"],
                      help="extra classical controller column, repeatable (decision 0011)")
     args = ap.parse_args()
 
@@ -424,7 +431,7 @@ def main() -> int:
         raw_results = pool.starmap(run_episode, jobs, chunksize=1)
 
     # results[eta][controller][metric] -> list over seeds, in --seeds order
-    all_keys = METRIC_KEYS + [GRIDLOCK_KEY] + ([DELAY_KEY] if args.tripinfo_delay else [])
+    all_keys = METRIC_KEYS + [GRIDLOCK_KEY] + END_KEYS + ([DELAY_KEY] if args.tripinfo_delay else [])
     results: Dict[float, Dict[str, Dict[str, List[float]]]] = {
         eta: {name: {k: [] for k in all_keys} for name in controller_names} for eta in args.etas
     }
@@ -438,7 +445,8 @@ def main() -> int:
                 print(f"eta={eta:.1f} seed={seed} {name:<12} " +
                       " ".join(f"{k}={m[k]:.2f}" for k in METRIC_KEYS) +
                       (f" delay={m[DELAY_KEY]:.2f}" if args.tripinfo_delay else "") +
-                      (f"  GRIDLOCK" if m[GRIDLOCK_KEY] else ""))
+                      (f"  UNSERVED={m['unserved_end']:.0f}" if m[GRIDLOCK_KEY] else "") +
+                      ("  DEADLOCK" if m["deadlock"] else ""))
 
     def paired_block(eta: float, reference: str, label: str) -> dict:
         """Paired stats of every OTHER controller against `reference`, on the

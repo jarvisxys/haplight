@@ -98,7 +98,14 @@ class FixedTime(Controller):
     #: proportions (those stay exact).
     _Y_CAP = 0.95
 
-    def __init__(self, env, cfg: dict, fleet: Fleet, net_dir: Optional[str] = None):
+    def __init__(self, env, cfg: dict, fleet: Fleet, net_dir: Optional[str] = None,
+                 design_flow: Optional[str] = None):
+        # design_flow: "peak" (each movement's peak-period flow, vph_peak) or
+        # "mean" (hourly mean, vph); default cfg fixed_time.design_flow
+        # (decision 0014: peak is primary, mean a secondary column).
+        self.design_flow = design_flow or (cfg.get("fixed_time") or {}).get("design_flow", "mean")
+        if self.design_flow not in ("peak", "mean"):
+            raise ValueError(f"fixed_time.design_flow must be peak or mean, got {self.design_flow!r}")
         # env.intersections/phases/mu are only populated after env's first
         # reset() (topology discovery happens there, not at env
         # construction) -- so the Webster splits are computed lazily on
@@ -130,9 +137,14 @@ class FixedTime(Controller):
         if mode not in ("movement", "lane"):
             raise ValueError(f"fixed_time.webster must be movement or lane, got {mode!r}")
 
+        flow_key = "vph_peak" if self.design_flow == "peak" else "vph"
+        if self.design_flow == "peak" and demand and not any(
+                "vph_peak" in rec for mvs in demand.values() for rec in mvs.values()):
+            raise ValueError(f"{demand_path} has no vph_peak: rebuild the net (build_nets.py, decision 0014)")
+
         def q_weighted(rec) -> float:
             rec = rec or {}
-            return rec.get("vph", 0.0) * rec.get("mean_rho", 0.0) / 3600.0
+            return rec.get(flow_key, 0.0) * rec.get("mean_rho", 0.0) / 3600.0
 
         self._durations = {}
         for i in env.intersections:

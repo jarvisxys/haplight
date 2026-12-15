@@ -775,6 +775,9 @@ def compute_movement_demand(
     else:
         avg_mult = sum(_PEAK_MULTIPLIERS) / len(_PEAK_MULTIPLIERS)
     avg_vph = base_veh_per_hour * demand_scale * avg_mult
+    # Design flow of a fixed-time plan (decision 0014): the regular profile's
+    # peak period. A surge is not part of it: a fixed plan cannot know it.
+    peak_factor = max(_PEAK_MULTIPLIERS) / avg_mult
     rho = fleet.rho
 
     vph_acc: Dict[str, Dict[str, float]] = {}
@@ -800,7 +803,7 @@ def compute_movement_demand(
         demand[node] = {}
         for mv, vph in mvs.items():
             mean_rho = rho_vph_acc[node][mv] / vph if vph > 0 else 0.0
-            demand[node][mv] = {"vph": vph, "mean_rho": mean_rho}
+            demand[node][mv] = {"vph": vph, "vph_peak": vph * peak_factor, "mean_rho": mean_rho}
     return demand
 
 

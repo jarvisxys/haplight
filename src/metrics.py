@@ -103,6 +103,26 @@ def compute(
     }
 
 
+def end_state(completed_trips: Sequence[dict], sim_time: float, pending: int, in_network: int,
+              window_s: float) -> Dict[str, float]:
+    """End-of-episode state, separating two things the old `gridlock` flag
+    (pending > 0) merges (decision 0014):
+      unserved_demand -- vehicles still waiting to enter at the end
+                         (`unserved_end` of them); the network may be flowing;
+      deadlock        -- vehicles are in the network but none completed its
+                         trip in the last `window_s` seconds: the network has
+                         stopped moving.
+    """
+    recent = sum(1 for t in completed_trips if t["arrive"] >= sim_time - window_s)
+    return {
+        "unserved_end": float(pending),
+        "unserved_demand": 1.0 if pending > 0 else 0.0,
+        "in_network_end": float(in_network),
+        "arrivals_last_window": float(recent),
+        "deadlock": 1.0 if in_network > 0 and recent == 0 else 0.0,
+    }
+
+
 def composition_dispersion(queue_composition: Dict[str, Dict[str, float]]) -> float:
     """Mass-weighted mean pairwise total-variation distance between
     per-movement class-composition vectors (Phase 1b) -- a scalar index of
