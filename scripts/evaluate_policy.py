@@ -63,6 +63,7 @@ GRIDLOCK_KEY = "gridlock"  # binary per-episode: env.pending_count() > 0 at trun
 BASELINE_DISPLAY = {
     "Advanced-MPLight": "advanced_mplight",
     "MPLight": "mplight",
+    "PressLight": "presslight",
     "CoLight-variant (single-hop attn)": "colight",
 }
 # HAPLight-RL appears TWICE on purpose (author instruction, Phase 5): the
@@ -245,6 +246,10 @@ def run_episode(
             kwargs["use_filter"] = controller_name == "HAPLight-RL" and action_set == "filter"
             kwargs["use_cas"] = action_set == "cas"
             controller = HAPLightRLController(env, policy, B, **kwargs)
+        elif controller_name == "IPPO":
+            from src.rl_baselines import IPPOController  # noqa: E402
+
+            controller = IPPOController(env, cfg, policy_state_dict)
         elif controller_name == "Com-MP":
             from src.com_mp import ComMPController  # noqa: E402
 
@@ -322,7 +327,7 @@ def main() -> int:
     ap.add_argument("--baseline-checkpoint", action="append", default=[], metavar="KEY=PATH",
                      help="Phase 5 RL baseline to include, repeatable, e.g. "
                           "--baseline-checkpoint advanced_mplight=results_baselines/<run>/checkpoint.pt "
-                          "(keys: " + ", ".join(sorted(BASELINE_DISPLAY.values())) + ", com_mp)")
+                          "(keys: " + ", ".join(sorted(BASELINE_DISPLAY.values())) + ", com_mp, ippo)")
     ap.add_argument("--tripinfo-delay", action="store_true",
                     help="also record mean SUMO timeLoss per trip (RESCO's delay; fidelity gate G02)")
     ap.add_argument("--add-controller", action="append", default=[], choices=["CABP"],
@@ -380,6 +385,12 @@ def main() -> int:
             baseline_states["Com-MP"] = {"net": cck["net"], "normalizer": cck["normalizer"]}
             controller_names.append("Com-MP")
             print(f"Loaded baseline Com-MP from {path} (iteration {cck['iteration']})")
+            continue
+        if key == "ippo":  # one policy per intersection (train_baseline.main_ippo)
+            ick = torch.load(path, map_location="cpu")
+            baseline_states["IPPO"] = ick["policies"]
+            controller_names.append("IPPO")
+            print(f"Loaded baseline IPPO from {path} (iteration {ick['iteration']})")
             continue
         if key not in key_to_display:
             raise SystemExit(f"unknown baseline key {key!r}; expected one of {sorted(key_to_display)}")

@@ -134,3 +134,13 @@ RESCO's own pressure definition would give about 42.5 s).
   against RESCO's published ≈ 820 s. RESCO adds a 2 s all-red after phases with permissive
   turns (arterial4x4 has them; grid4x4 does not); the overlay does not. The gate uses ratios
   to our MP, so this does not block it, but it is reported.
+- `evaluate_policy.py --tripinfo-delay` records mean timeLoss per episode; PressLight and IPPO
+  checkpoints are now accepted (`--baseline-checkpoint presslight=… / ippo=…`). Smoke run on
+  file 1302 (untrained policies): every controller runs; MP 46.35 s, CABP 41.44 s.
+- **Open item (rule):** delay counts completed trips only, so a gridlocked policy can show a
+  low delay (an untrained PressLight: 11.4 s over 132 trips, gridlocked). Proposed: an
+  evaluation file on which the method gridlocks (insertion backlog at the end) counts as a
+  ratio of +∞ for that file, and throughput is reported beside every ratio.
+- With homogeneous traffic GreedyHAP still differs from MP through the area estimator (HAP
+  uses x̂ from occupied area / ā, MP uses counts), not only through μ: 57.2 vs 46.4 s on file
+  1302. The anchors' description above needs this correction before tagging.

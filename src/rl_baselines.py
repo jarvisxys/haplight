@@ -642,6 +642,42 @@ class BaselineRLController(Controller):
         return actions
 
 
+class IPPOController(Controller):
+    """Deterministic evaluation of a trained IPPO checkpoint: one
+    HAPLightPolicy per intersection on the HAPLight observation, g_min mask
+    only (decision A: no filter), as in run_ippo_episode."""
+
+    def __init__(self, env: HAPLightEnv, cfg: dict, policy_state_dicts: Dict[str, dict]):
+        self.env = env
+        self.cfg = cfg
+        self.state_dicts = policy_state_dicts
+        self.policies: Dict[str, HAPLightPolicy] = {}
+        self.phase_idx = None
+
+    def reset(self) -> None:
+        # After env.reset(): the intersections are known only then.
+        missing = set(self.env.intersections) - set(self.state_dicts)
+        if missing or not self.env.intersections:
+            raise ValueError(f"IPPO checkpoint has no policy for {sorted(missing)} (call env.reset() first)")
+        self.policies = {}
+        for i in self.env.intersections:
+            p = HAPLightPolicy(self.cfg)
+            p.load_state_dict(self.state_dicts[i])
+            p.eval()
+            self.policies[i] = p
+        self.phase_idx = {
+            i: movement_index_phases(self.env.movements[i], self.env.phases[i])
+            for i in self.env.intersections
+        }
+
+    def act(self, obs, info) -> Dict[str, int]:
+        return {
+            i: select_action(self.policies[i], obs[i], self.phase_idx[i], info["action_masks"][i],
+                             deterministic=True)[0]
+            for i in self.env.intersections
+        }
+
+
 def _run_metrics_episode(controller_name: str, name: str, cfg: dict, net_dir: str,
                           seed: int, eta: float, policy_state_dict: dict | None) -> dict:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
