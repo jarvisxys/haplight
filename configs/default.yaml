@@ -73,7 +73,7 @@ fleet:
   #     mean below the old bus/truck-influenced value.)
   #   area: exact by construction, no calibration needed
   a_bar_calibrated:
-    hcm: 7.686
+    hcm: 8.153     # C1 against a_bar*, 5 seeds (decision 0005; was 7.686)
     area: null
 
   # Sublane behaviour (paper Table IV). Two-wheelers may sit anywhere laterally.
@@ -99,7 +99,7 @@ hap:
   # mu_m (saturation flow, weight-units/s) from Indo-HCM as a function of
   # effective approach width w_eff (m). Linear fit used by controllers.
   saturation_flow:
-    per_metre_width: 0.55        # weight-units / s / m   [CALIBRATE in C2]
+    per_metre_width: 0.2533      # weight-units / s / m; C2, 5 seeds (decision 0005; v2 had 0.55, never calibrated)
     min_mu: 0.4
     max_mu: 3.0
   # Phase 1c (P1c-4): a movement counts as "near-spillback" once its queue
@@ -114,7 +114,7 @@ hap:
   # Storage that sensed occupancy is measured against (src.controllers.storage_reference):
   # edge = env.storage (whole edge, v2); visible = the part inside catchment_length_m, the
   # scale x_hat can reach. E0 rule R5 decides; changed only through decision record 0005.
-  storage_reference: edge
+  storage_reference: visible   # decision 0005 (E0 rule R5)
 
 # --- Sensing noise model (paper Sec. V-E) ------------------------------------
 sensing:

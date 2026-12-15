@@ -152,7 +152,10 @@ def spillback_stats(
     PER-MOVEMENT time series, unlike compute()'s queue_history argument,
     which is pre-aggregated to per-intersection totals and therefore can't
     support any of these three metrics).
-    `storage`: static {intersection: {movement: capacity}}, e.g. env.storage.
+    `storage`: static {intersection: {movement: capacity}}. Pass
+    src.controllers.storage_reference(env) (decision 0005): queues are only
+    measured within the sensing catchment, so against the whole-edge
+    env.storage they can never reach the threshold.
 
     Returns:
       frac_steps_any_over_threshold -- fraction of decision steps where AT

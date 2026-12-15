@@ -1,4 +1,9 @@
-# 0005 — E0 re-validation outcome (PROPOSED, awaiting author review; nothing applied yet)
+# 0005 — E0 re-validation outcome (ACCEPTED by the author 2026-12-15; step 1 applied)
+
+Status: the author approved applying this record, then E0b and E5. Step 1 is applied in
+`configs/default.yaml` (per_metre_width 0.2533, a_bar_calibrated.hcm 8.153,
+storage_reference visible) and spillback metrics take `storage_reference(env)`. Steps 2–3
+follow in decision 0006.
 
 Date: 2026-12-15. Pre-registration `experiments/E00_revalidation/prereg.md` (tag `prereg-E00`),
 analysis `experiments/E00_revalidation/analysis.py` (committed before results). Code revision
@@ -90,3 +95,13 @@ they stand. Proposed order:
 
 Runs before step 1 (P01, D01, the theorem-check grid is unaffected: no SUMO) are not compared
 with runs after it.
+
+## Applied changes (2026-12-15)
+
+- `configs/default.yaml`: per_metre_width 0.2533, a_bar_calibrated.hcm 8.153,
+  storage_reference visible.
+- `scripts/h1_evidence.py` passes `storage_reference(env)` to `metrics.spillback_stats`.
+- `tests/test_env.py::test_mp_beats_fixed_time` asserted a research outcome (MP beats FT on S1,
+  seed 0). With the calibrated μ it fails: 182.4 s vs 178.5 s, the same ordering E0 and P01
+  found. It is now `test_mp_and_fixed_time_sanity`, which checks only that the two are within
+  10 % of each other.

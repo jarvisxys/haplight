@@ -61,7 +61,7 @@ from scripts.calibrate_demand import (  # noqa: E402
     scale_for_vc,
 )
 from src import metrics  # noqa: E402
-from src.controllers import FixedTime, GreedyHAP, MaxPressure  # noqa: E402
+from src.controllers import FixedTime, GreedyHAP, MaxPressure, storage_reference  # noqa: E402
 from src.env import HAPLightEnv  # noqa: E402
 from src.hap import Fleet  # noqa: E402
 
@@ -112,7 +112,7 @@ def _run_controller_episode(
         m = metrics.compute(trips, env.true_queue_history(), fleet, cfg, env.gmax_activation_rate())
         two_w_wait = [t["waiting"] for t in trips if t["vclass"] == "twowheeler"]
         threshold = cfg["hap"].get("spillback_threshold", 0.9)
-        sb = metrics.spillback_stats(queue_history, env.storage, env.dt, threshold=threshold)
+        sb = metrics.spillback_stats(queue_history, storage_reference(env), env.dt, threshold=threshold)
 
         out = {
             "att": m["att"], "aql": m["aql"], "pwd": m["pwd"], "tp": m["tp"],
