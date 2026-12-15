@@ -13,6 +13,7 @@ Theorem 1, Propositions 1–2). Numerical checks: decision 0002 (`src/sfsim.py`)
 | Theorem A (γ = 0): any CAS-constrained policy is strongly stable on int Λ, bound (K + K′ + NCΔt)/δ | proved, with Λ defined as in v2 but Σα = 1 (see "Inherited step") |
 | Corollary A1: with sensing error ε (Prop. 1) the margin becomes δ − c₁Δt ε | proved, same condition |
 | Corollary A2: g_min/g_max masks and clearance loss (P3, P4) | reduce to the greedy results: whatever is proved for greedy HAP under the same masks holds for CAS with NCΔt added per slot |
+| Prop. C4 (a), (b) | proved; (b) holds for CAS only when P* > C (caveat) |
 | γ > 0 (P2, positive part) | proved only when every intersection's randomised-rule pressure is ≥ 0; general case **open**; numerics (0002) found no instability at γ = 0.3 |
 
 Recommendation: the paper states the theorem for γ = 0, which is the operating point (E5 fixes
@@ -143,7 +144,29 @@ using x^T (I − Rᵀ) v = ((I − R) x)^T v = w^T v. Two points for the paper:
    natural region; the paper should either adopt his argument for that region or say
    "stable on Λ" rather than "throughput-optimal". To check against the published proof.
 
-## Storage-aware pressure
+
+## Proposition C4 (storage-aware pressure, the "easy part")
+
+Storage-aware pressure uses μ_m^eff = μ_m φ(h_{d(m)}), φ(h) = min(1, h/θ), with h the
+downstream headroom fraction (`hap.storage_aware_theta`, `src/hap.py: storage_aware_mu`).
+
+(a) If h_{d(m)} ≥ θ for every movement at i, then φ = 1, μ^eff = μ, and the storage-aware
+pressure equals the HAP pressure for every phase; greedy choices, CAS sets and every result
+above are unchanged. *Proof:* direct substitution. ∎
+
+(b) If every movement of phase φ discharges into a full link (h = 0), then P_i^SA(φ) = 0, so
+greedy storage-aware HAP never prefers φ over a phase with positive storage-aware pressure
+(and with ties resolved to the current phase it chooses φ over a positive-pressure phase in no
+state). *Proof:* μ^eff = 0 on every movement of φ. ∎
+
+**Caveat for CAS (not in the plan's statement).** Under CAS with γ = 0 and C > 0, such a phase
+is in A_i^{0,C} whenever P_i* ≤ C: in low-pressure states the learned policy *may* choose a
+phase that can only discharge into full links. (b) therefore holds for greedy HAP-SA and for
+CAS-constrained policies only in states with P_i* > C. This is one route by which a CAS policy
+can be less deadlock-safe than greedy HAP-SA, which E4 measures (H4/H6). The CAS could exclude
+zero-headroom phases explicitly; that would be a design change and needs a decision record.
+
+## Storage-aware pressure in the theorems
 
 The deployed CAS uses storage-aware pressure (μ_eff = μ·min(1, h/θ)). In the infinite-buffer
 model above, h ≥ θ always, storage-aware equals plain HAP (plan Prop. C4(a)), and Theorem A
