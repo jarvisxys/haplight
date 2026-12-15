@@ -22,6 +22,23 @@ The per-movement sum is 1.75–1.77 times the unique queue in every cell, but it
 reorder controllers. So the double count in the reward (decision 0007) is harmless for
 training, and `rl.reward.form` stays `total_queue`. P01 and E5 trained on a valid reward.
 
+### Against the plan's wording (AQL in vehicles)
+
+The plan's reward gate v2 (Sec. "Fidelity gate", item 2) states the criterion against −AQL
+in **vehicle units**; G01's pre-registration used weight units. Both are in the report.
+In vehicles, ρ for `total_queue` is 1.000 / 1.000 / 0.933 / 1.000 (min 0.933, passes), so the
+outcome is the same under either wording. (`total_queue_unique` would fail in vehicles on
+S2 η 0, ρ = 0.883.) G01 met the plan's size requirement (9 ≥ 7 controllers, 5 ≥ 3 seeds).
+
+### Consequence for the learned baselines (plan rule, declared a priori)
+
+The plan says each learned baseline trains with its published reward if that reward passes
+the gate, otherwise with `total_queue`. Every pressure form failed (min ρ ≤ 0.56 in either
+unit). So MPLight, PressLight and Advanced-MPLight, whose configs use `pressure_raw`, train
+with `total_queue` in E1, and each `rl_baselines.<name>.reward_form` must be changed to
+`total_queue` before E1 (applied in `configs/default.yaml` the same day). CoLight already
+uses `total_queue`. IPPO uses the HAPLight reward.
+
 ## Side finding 1: AQL and ATT rank controllers differently
 
 ρ(−AQL, −ATT) over the 9 controllers is 0.513 (S1, both η), 0.533 (S2 η 0) and

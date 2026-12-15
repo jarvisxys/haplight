@@ -232,7 +232,7 @@ rl_baselines:
       phase_hidden: 32
       neighbour_hidden: 4  # unused (n_neighbours=0); kept >0 only because nn.Linear needs out_features>=1
       competition_hidden: 16
-    reward_form: pressure_raw
+    reward_form: total_queue   # decision 0009: pressure forms failed reward gate v2 (G01); plan rule
   mplight:
     obs:
       x_ref: 50.0
@@ -244,7 +244,7 @@ rl_baselines:
       phase_hidden: 16
       neighbour_hidden: 4
       competition_hidden: 8
-    reward_form: pressure_raw   # shared with advanced_mplight, validated once (PAPER_CHANGELOG P5-1)
+    reward_form: total_queue   # decision 0009 (was pressure_raw, failed G01)
   presslight:
     obs:
       x_ref: 50.0
@@ -256,7 +256,7 @@ rl_baselines:
       phase_hidden: 16
       neighbour_hidden: 4
       competition_hidden: 8
-    reward_form: pressure_raw   # PressLight originated pressure-as-reward; shared, already validated
+    reward_form: total_queue   # decision 0009 (published pressure reward failed G01)
   colight:
     obs:
       x_ref: 50.0
