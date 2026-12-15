@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-15 (late: S3 built, CABP and Com-MP baselines; E5 on the server, E2 on the laptop)
+Last updated: 2026-12-15 (night: decision 0012 -> S1/S2 rebuilt with protected phasing; E5 stopped; E0c running)
 
 ## Where things stand
 - v3 plan approved: `docs/plan/HAPLight_v3_Research_Plan.pdf`.
@@ -244,7 +244,32 @@ Last updated: 2026-12-15 (late: S3 built, CABP and Com-MP baselines; E5 on the s
   (nothing copied): `src/com_mp.py` (alpha-mix of count-MP and HAP min-max phase pressures,
   MAPPO with centralised critic, grouped log-prob, actor-invalid masking, value normaliser),
   `scripts/train_com_mp.py` (same budget/eta/isolation as other baselines), `rl_baselines.com_mp`
-  config, `tests/test_com_mp.py`. Not yet trained; needs a smoke run and an evaluate_policy hook.
+  config, `tests/test_com_mp.py`. Smoke-trained (2 iterations, S2/S3) and wired into
+  `evaluate_policy.py --baseline-checkpoint com_mp=...`; CABP via `--add-controller CABP`.
+  Pressures are clamped at 0 as in the original; MP and HAP pick different phases in only ~2 %
+  of S2 decisions, so the learned mix has little room (0011 notes; possible clamp confound).
+
+## Decision 0012: S1/S2 signal model (2026-12-15, night) -- READ FIRST
+- **Bug since v2:** the env set every link of a phase to priority 'G'; S1/S2's netconvert programs
+  have permissive left turns ('g'), so left-turners never yielded to opposing through traffic.
+  D04 (`scripts/link_state_check.py`, `results/D04/`): with real yielding S1 is much slower and
+  cannot serve its nominal demand; on S2 HAP's queue advantage over MP (AQL_veh 72 vs 153) mostly
+  vanishes (89 vs 86). S3 was unaffected (approach-wise phasing).
+- **Author chose option C:** S1/S2 rebuilt with approach-wise phasing (`tls_layout: incoming`,
+  4 phases, all 'G'). The env now refuses programs with 'g' links unless
+  `preserve_link_states=True`. All earlier S1/S2 numbers (P01, E0, E0b, G01, E2, partial E5)
+  are all-G references only; never compare them with new runs.
+- **E5 stopped** (9/42 jobs done; partial data `D:\haplight-data\runs\server\E05`).
+  **E2 finished on all-G nets** (primary "supported" at eta 0, effect only at dispersion 1;
+  superseded). The server setup is kept (re-runs pending); cleanup after the last re-run.
+- **E0c running on the server** (tag `prereg-E00c`, `experiments/E00_revalidation/prereg_E0c.md`):
+  stage 1 = capacity S1/S2 (`jobs_e0c_stage1.tsv`, session `haplight_e0c1`, outputs
+  `runs/e0c/`); then decision 0013 applies capacity/scale, rebuild nets, commit, push_code;
+  stage 2 = a_bar_m (S1/S2/S3), B, kappa/occupancy, D01 (`jobs_e0c_stage2.tsv`); then 0013
+  completes; then E5 -> G01 -> E2 re-runs.
+- RESCO fidelity gate G02: draft only (`experiments/G02_fidelity_gate/prereg_DRAFT.md`). RESCO
+  data on D: (CC BY-NC-SA, not in repo). Our MP on RESCO grid4x4 is no better than SUMO's static
+  plan (99-118 s delay vs RESCO's ~35 s); env differences listed in the draft; open item.
 
 ## Next steps (plan Sec. 15)
 1. ~~Fix the stale first observation after `reset()` under libsumo~~ (done 2026-11-04).
@@ -261,4 +286,6 @@ Last updated: 2026-12-15 (late: S3 built, CABP and Com-MP baselines; E5 on the s
    variant built and FixedTime demand files for stress nets (`build_nets.py --demand-scale`).
 10. Not isolated yet (not used by E0): `scripts/h1_evidence.py`, `calibrate_sublane.py`,
     `measure_decision_rate.py`, `measure_lc_runtime.py`, `validate_reward.py`; fix before reuse.
-11. S3 rebuild; UVH-26 download.
+11. ~~S3 rebuild~~ (0010, calibrated). UVH-26 download.
+12. After 0012: E0c -> 0013 -> E5 -> G01 -> E2 on the protected nets; then E1 prereg (AQL beside
+    ATT, FixedTime co-primary, CABP + Com-MP + learned baselines after G02).
