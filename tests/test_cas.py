@@ -99,8 +99,8 @@ def test_random_properties():
 # -- on a real episode --------------------------------------------------------
 
 @pytest.mark.skipif(not NET_DIR.exists(), reason="run scripts/build_nets.py first")
-@pytest.mark.parametrize("storage_aware", [False, True])
-def test_cas_on_episode_contains_greedy(storage_aware):
+@pytest.mark.parametrize("storage_aware,storage_ref", [(False, "edge"), (True, "edge"), (True, "visible")])
+def test_cas_on_episode_contains_greedy(storage_aware, storage_ref):
     """S1, eta=0.6, 600 s, actions drawn uniformly from CAS(0.3, 0) so the
     states are not only those greedy control visits. At every decision and
     intersection: the GreedyHAP action (same storage-awareness) is in every
@@ -112,12 +112,16 @@ def test_cas_on_episode_contains_greedy(storage_aware):
 
     cfg = copy.deepcopy(yaml.safe_load(CFG_PATH.read_text()))
     cfg["demand"]["episode_length_s"] = 600.0
+    cfg["hap"]["storage_reference"] = storage_ref
     fleet = Fleet.from_config(cfg)
     env = HAPLightEnv(str(NET_DIR), cfg, fleet, seed=3, eta=0.6, estimator="area")
     rng = np.random.default_rng(3)
     try:
         obs = env.reset()
         info = env.info
+        for i in env.intersections:
+            for mv, cap in env.storage[i].items():
+                assert 0 < env.storage_visible[i][mv] <= cap
         greedy = GreedyHAP(env, storage_aware=storage_aware)
         cas = {g: CertifiedActionSet(env, *g, storage_aware=storage_aware) for g in GRID}
         driver = CertifiedActionSet(env, 0.3, 0.0, storage_aware=storage_aware)
@@ -202,3 +206,44 @@ def test_diagnostic_set_size_matches_certified_mask():
         p_desc = np.sort(p)[::-1]
         for gamma, C in GRID:
             assert certified_set_size(p_desc, gamma, C) == int(certified_mask(p, [True] * len(p), gamma, C).sum())
+
+
+# -- storage reference (E0 rule R5) ---------------------------------------------
+
+def _storage_env(ref: str):
+    from types import SimpleNamespace
+
+    env = SimpleNamespace(
+        cfg={"hap": {"storage_reference": ref}},
+        movements={"a": ["e1->e2", "e3->e2"]},
+        mu={"a": {"e1->e2": 1.0, "e3->e2": 1.0}},
+        storage={"b": {"e2->e9": 100.0}},
+        storage_visible={"b": {"e2->e9": 50.0}},
+        downstream_by_edge={"e2": [("b", "e2->e9")]},
+    )
+    info = {"x_hat": {"a": {"e1->e2": 10.0, "e3->e2": 4.0}, "b": {"e2->e9": 45.0}},
+            "w_hat": {"a": {"e1->e2": 10.0, "e3->e2": 4.0}}}
+    return env, info
+
+
+def test_storage_reference_edge_vs_visible():
+    """Downstream sensed occupancy 45: 0.45 of the edge (barrier idle at
+    theta 0.15) but 0.90 of the visible storage (barrier engaged)."""
+    from src.controllers import hap_pressure_inputs
+
+    env, info = _storage_env("edge")
+    _, mu_edge = hap_pressure_inputs(env, info, "a", storage_aware=True, theta=0.15)
+    assert mu_edge == env.mu["a"]
+    env, info = _storage_env("visible")
+    _, mu_vis = hap_pressure_inputs(env, info, "a", storage_aware=True, theta=0.15)
+    assert all(abs(v - (1 - 0.90) / 0.15) < 1e-9 for v in mu_vis.values())
+    _, mu_plain = hap_pressure_inputs(env, info, "a", storage_aware=False, theta=0.15)
+    assert mu_plain == env.mu["a"]
+
+
+def test_storage_reference_rejects_unknown_value():
+    from src.controllers import hap_pressure_inputs
+
+    env, info = _storage_env("lanes")
+    with pytest.raises(ValueError, match="storage_reference"):
+        hap_pressure_inputs(env, info, "a", storage_aware=True, theta=0.15)

@@ -211,6 +211,10 @@ class HAPLightEnv:
         self.movements: Dict[str, List[str]] = {}
         self.mu: Dict[str, Dict[str, float]] = {}
         self.storage: Dict[str, Dict[str, float]] = {}
+        # E0 / decision 0004: the part of `storage` the sensor can see. x_hat and
+        # the true queues only count vehicles within catchment_len of the stop
+        # line, so x_hat / storage can never exceed catchment_len / edge length.
+        self.storage_visible: Dict[str, Dict[str, float]] = {}
         self.edge_capacity: Dict[str, float] = {}
         self.downstream_by_edge: Dict[str, List[Tuple[str, str]]] = {}
         self._vtype_class_cache: Dict[str, str] = {}
@@ -397,6 +401,7 @@ class HAPLightEnv:
             self._n_lanes[i] = {mv: len(lanes) for mv, lanes in lane_sets.items()}
             self.mu[i] = {}
             self.storage[i] = {}
+            self.storage_visible[i] = {}
             for mv, lanes in lane_sets.items():
                 width = sum(traci.lane.getWidth(l) for l in lanes)
                 self.mu[i][mv] = saturation_flow(width, self.cfg)
@@ -412,6 +417,8 @@ class HAPLightEnv:
                     self.fleet, edge_length * width,
                     a_bar=self._a_bar_per_movement.get(mv, self.fleet.a_bar),
                 )
+                visible = min(1.0, self.catchment_len / edge_length) if edge_length > 0 else 1.0
+                self.storage_visible[i][mv] = self.storage[i][mv] * visible
 
         # catchment edges: union of every movement's in-edge and out-edge,
         # network-wide (out-edges double as the "downstream aggregate" for

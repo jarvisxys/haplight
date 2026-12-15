@@ -350,6 +350,22 @@ class AdvancedMP(Controller):
 # ---------------------------------------------------------------------------
 
 
+STORAGE_REFERENCES = ("edge", "visible")
+
+
+def storage_reference(env) -> dict[str, dict[str, float]]:
+    """The storage that sensed occupancy is measured against, from
+    cfg["hap"]["storage_reference"] (default "edge"):
+    "edge"    -- env.storage, the whole edge at perfect packing (v2);
+    "visible" -- env.storage_visible, the part within the sensing catchment,
+                 the scale x_hat can actually reach (E0 rule R5, decision 0004).
+    """
+    ref = env.cfg["hap"].get("storage_reference", "edge")
+    if ref not in STORAGE_REFERENCES:
+        raise ValueError(f"hap.storage_reference must be one of {STORAGE_REFERENCES}, got {ref!r}")
+    return env.storage_visible if ref == "visible" else env.storage
+
+
 def hap_pressure_inputs(
     env, info, i: str, storage_aware: bool, theta: float,
 ) -> tuple[dict[str, float], dict[str, float]]:
@@ -360,6 +376,7 @@ def hap_pressure_inputs(
     pressures. See GreedyHAP's docstring for the storage-aware signal."""
     w = {}
     headroom = {}
+    storage = storage_reference(env) if storage_aware else None
     for mv in env.movements[i]:
         x_up = info["x_hat"][i][mv]
         x_down = x_up - info["w_hat"][i][mv]  # w = x - x_down (agg form)
@@ -367,7 +384,7 @@ def hap_pressure_inputs(
         if storage_aware:
             out_edge = mv.split("->")[1]
             downstream = [
-                (info["x_hat"][j][mv2], env.storage[j].get(mv2, 0.0))
+                (info["x_hat"][j][mv2], storage[j].get(mv2, 0.0))
                 for j, mv2 in env.downstream_by_edge.get(out_edge, [])
             ]
             worst_occ = worst_downstream_occupancy(downstream)

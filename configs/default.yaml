@@ -111,6 +111,10 @@ hap:
   # downstream link's remaining physical capacity. 1.0 = fully throttled
   # (plain HAP); not tuned to force a result -- swept empirically.
   storage_aware_theta: 0.15
+  # Storage that sensed occupancy is measured against (src.controllers.storage_reference):
+  # edge = env.storage (whole edge, v2); visible = the part inside catchment_length_m, the
+  # scale x_hat can reach. E0 rule R5 decides; changed only through decision record 0005.
+  storage_reference: edge
 
 # --- Sensing noise model (paper Sec. V-E) ------------------------------------
 sensing:
