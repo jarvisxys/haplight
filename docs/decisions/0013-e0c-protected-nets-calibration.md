@@ -140,7 +140,12 @@ E2's question (count estimator, dispersion sweep); this is reported, not tested.
 
 ## Order of the re-runs
 
-E2 (H1 dose-response) needs no stage-2 value (count estimator, geometric storage reference),
-so it was launched once stage 1 was applied (tag `prereg-E02-r2`). G01 runs before E5 rather
+E2 (H1 dose-response) was launched once stage 1 was applied (tag `prereg-E02-r2`, revision
+51d7beb): its rule uses AQL under the count estimator, which needs no stage-2 value.
+Correction to the E2 amendment's wording: the spillback measure is not purely geometric. It
+uses `env.storage_visible`, which includes κ, so E2r's spillback figures use the pre-0013
+κ = 0.947. Spillback is reported in E2, not part of its rule, and the barrier analysis above
+finds the visible storage almost never approached at these demands; the E2 report states the
+κ it used. G01 runs before E5 rather
 than after it, so that its rule 3 (a reward change forces an E5 re-run) is known before E5's
 compute is spent. The rules themselves are unchanged.
