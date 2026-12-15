@@ -73,4 +73,16 @@ baselines) ≈ 3,500–5,000 episodes; server.
 1. Metric for deadlocked episodes (above).
 2. Which G02-passed learned baselines enter (follows G02's outcome).
 3. Training seeds 5 vs 3 (follows E1).
-4. Kernel values and any row fallback (decision record from the UVH-26 measurement).
+4. ~~Kernel values and any row fallback~~: decision 0017 (RT-DETRv2-X, no fallback; values
+   in `sensing.empirical`, copied by script).
+5. New, from 0017: the measured detector is mild. At η = 1 the empirical arm's
+   misclassification is 0.1–6.4 % and its miss rate 3.7–6.9 %, about synthetic η 0.1–0.2.
+   The real-calibrated curve over η ∈ [0, 1] therefore spans only "perfect" to "this
+   detector" in (C, q). Its slope will mostly reflect the area noise and bias, which keep
+   the synthetic schedule. Options for the author:
+   - (a) keep the design and report it as "measured detector error costs little";
+   - (b) also run a stressed empirical arm (for example C = (1 − η)I + η·K_emp^k, or the
+     small-box tercile kernel) and pre-register it as secondary;
+   - (c) drop the empirical arm to one point (η = 1) beside the synthetic curve.
+   Proposal: (a) plus the tercile kernel as a secondary point, since small far boxes are
+   the realistic degradation.
