@@ -84,14 +84,40 @@ Mean delay is SUMO `timeLoss` per trip.
 | RESCO's published Max pressure (Fig. 4, SUMO 1.9) | ≈ 35 |
 
 In this env, MaxPressure on RESCO is no better than a static plan. RESCO's MP beats every
-other baseline. Known differences:
+other baseline.
 
-- The signal-state model: all links of the phase at priority 'G'; see D04.
-- A 5 s clearance (3 s yellow + 2 s all-red) that takes a whole decision step.
-- g_min counted from the leftover green after a switch.
-- MP pressure from halting vehicles only (RESCO/Chen et al. count approaching vehicles).
-- The SUMO version (1.27 vs 1.9).
+### Gap decomposition (2026-12-15, held-out files 1301-1305, seed 0, η = 0, preserve link states)
 
-The gate compares methods by their ratio to our own MaxPressure, so the ports are still
-tested like for like. But the absolute gap must be explained, or the env settings for the
-gate changed, before this draft is tagged. This is an open item for the author.
+RESCO's settings were read from its code and `signal.yaml` (not copied) and added to our env
+one at a time (scratch diagnostic, not committed):
+
+| variant | what changes | delay s (files 1301-1305) |
+|---|---|---|
+| V0 | study timing: 5 s steps, g_min 10, 3 s yellow + 2 s all-red, g_max 120 | 99.2, 101.1 (1301, 1305) |
+| V1 | RESCO timing: 5 s steps, g_min 0, yellow 3 s then 2 s of the new green, no all-red, no g_max | 46.7, 46.9, 47.0, 46.7, 47.5 |
+| V2 | V1 + yellow only on links that go red (links green in both phases stay green) | 45.9 (1301) |
+| V3n | V2 + RESCO's pressure: vehicles within 200 m with speed < 0.1, unweighted (no μ), downstream = all lanes of the exit edge if it feeds a signal | 42.1 (1301) |
+| V3 | V3n + RESCO's sticky "queued" flag (a vehicle that stopped keeps counting until it leaves the zone) | 42.8, 42.2, 42.3, 43.0, 42.8 |
+
+The phase set is the same in both: the grid4x4 program's 8 green phases are RESCO's 8 phase
+pairs, in the same order (checked link by link). So:
+
+- About 53 s of the gap is timing. With g_min 10 and a clearance that uses a whole 5 s step,
+  a reactive controller pays heavily on this short-link grid; the static 10 s program does
+  not.
+- About 4–5 s is the pressure definition (unweighted, 200 m zone, speed threshold, whole
+  downstream edge) and the yellow model.
+- About 7 s remains against a value read off a figure, from SUMO 1.9 and RESCO's averaging
+  over trials. That is within what a port can be expected to reproduce.
+
+The all-'G' signal model (D04) adds 18.6 s on top of V0 (117.8 vs 99.2).
+
+### Proposed resolution (replaces the open item)
+
+The gate runs with RESCO's timing (V1 settings, plus the changed-links-only yellow of V2,
+as an opt-in env flag), with `preserve_link_states=True`, and the values live in
+`configs/default.yaml` under a G02 profile. MaxPressure stays our own implementation (μ
+weights, halting count), so the anchor is the same controller the study uses. The study's
+own experiments keep the study timing. This tests the ports under the benchmark's own
+signal rules. With these settings our MP gives about 46 s (11 s above the published ≈ 35 s;
+RESCO's own pressure definition would give about 42.5 s).

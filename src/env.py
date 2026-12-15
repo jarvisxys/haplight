@@ -125,6 +125,7 @@ class HAPLightEnv:
         route_file: Optional[str] = None,
         tripinfo_path: Optional[str] = None,
         preserve_link_states: bool = False,
+        yellow_changed_links_only: bool = False,
     ):
         self.net_dir = Path(net_dir)
         self.cfg = cfg
@@ -163,6 +164,11 @@ class HAPLightEnv:
         # phase. True: the green string is the net program's own phase state,
         # so 'g' yields and 's' stays 's' (yellow: G/g -> y; all-red keeps 's').
         self.preserve_link_states = preserve_link_states
+        # Opt-in, default False. False: on a switch every green link of the
+        # old phase shows yellow. True: only links that are green in the old
+        # phase and not in the new one show yellow; links green in both stay
+        # green through the clearance (RESCO's rule; fidelity gate G02).
+        self.yellow_changed_links_only = yellow_changed_links_only
         self._phase_orig_state: Dict[str, List[str]] = {}
         self._lane_max_speed: Dict[str, float] = {}
         self._lane_to_edge: Dict[str, str] = {}  # P5-2: lane -> its OWN edge
@@ -622,6 +628,14 @@ class HAPLightEnv:
                 chars[idx] = char
         return "".join(chars)
 
+    def _yellow_string(self, i: str, target_idx: int) -> str:
+        cur = self._current_phase_idx[i]
+        if not self.yellow_changed_links_only:
+            return self._phase_state_string(i, cur, char="y")
+        old = self._phase_state_string(i, cur)
+        new = self._phase_state_string(i, target_idx)
+        return "".join("y" if o in "Gg" and n not in "Gg" else o for o, n in zip(old, new))
+
     def _all_red_string(self, i: str) -> str:
         if self.preserve_link_states:
             return "".join("s" if c == "s" else "r" for c in self._phase_orig_state[i][0])
@@ -687,9 +701,7 @@ class HAPLightEnv:
                     continue
                 e = elapsed_switch[i]
                 if e < self.yellow_s:
-                    traci.trafficlight.setRedYellowGreenState(
-                        i, self._phase_state_string(i, self._current_phase_idx[i], char="y")
-                    )
+                    traci.trafficlight.setRedYellowGreenState(i, self._yellow_string(i, final_action[i]))
                 elif e < self.t_y:
                     traci.trafficlight.setRedYellowGreenState(i, self._all_red_string(i))
                 else:

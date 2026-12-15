@@ -70,3 +70,16 @@ def test_default_model_refuses_permissive_links():
         assert any("g" in "".join(st) for st in env._phase_orig_state.values())
     finally:
         env.close()
+
+
+@pytest.mark.parametrize("changed_only", [False, True])
+def test_yellow_string(changed_only):
+    """Default: every green link of the old phase shows yellow. Opt-in: only
+    links that lose green; links green in both phases stay green."""
+    env = object.__new__(HAPLightEnv)
+    env.preserve_link_states = True
+    env.yellow_changed_links_only = changed_only
+    env._phase_orig_state = {"J": ["GGgrrs", "GrrGGs"]}
+    env._current_phase_idx = {"J": 0}
+    y = env._yellow_string("J", 1)
+    assert y == ("Gyyrrs" if changed_only else "yyyrrs")
