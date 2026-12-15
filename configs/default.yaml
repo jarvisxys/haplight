@@ -116,7 +116,7 @@ hap:
   # edge = env.storage (whole edge, v2); visible = the part inside catchment_length_m, the
   # scale x_hat can reach. E0 rule R5 decides; changed only through decision record 0005.
   storage_reference: visible   # decision 0005 (E0 rule R5)
-  storage_packing: 0.947        # kappa: visible storage x kappa (E0b rule R5, decision 0006)
+  storage_packing: 1.0          # kappa: visible storage x kappa (rule R5: in band on the protected nets, decision 0013; was 0.947, 0006)
 
 # --- Fixed-time baseline (Webster on true demand) -----------------------------
 fixed_time:
