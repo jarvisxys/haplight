@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-15 (night: 0014 author decision; 0015 G01r/E2r outcomes; E5 re-run running)
+Last updated: 2026-12-16 (early morning: D05 no deadlock, decision 0016, D06 incident pilot running, UVH-26 inference running)
 
 ## Where things stand
 - v3 plan approved: `docs/plan/HAPLight_v3_Research_Plan.pdf`.
@@ -354,9 +354,31 @@ Last updated: 2026-12-15 (night: 0014 author decision; 0015 G01r/E2r outcomes; E
   through sum P_i(phi_i)); sensing error, g_max override and clearance reduce to the greedy
   results. gamma > 0 (P2 positive part) is open. **Flag:** Theorem 1's comparison step with
   signed weights should be checked against Varaiya 2013 before submission.
-- **D05 partial** (270/540): no deadlock for any method on S1 (up to v/c 1.35) or S2 (up to
-  1.20). Waiting for S2 1.35/surge and S3.
+- D05 partial result superseded by the section below.
 - Seed ranges: add 3000-3019 E3 test (draft).
+
+## D05 outcome, incident stress, D06 (2026-12-16, early morning) -- READ BEFORE E4
+- **D05 finished: 0 deadlocks in 540 episodes** (all methods, S1-S3, v/c 0.95-1.35 and both
+  surges; teleport off; largest completion gap 118 s; >= 71 trips in every last 300 s). Stress
+  gives unserved demand (insertion backlog), not deadlock. Pilot rule 2 adds no E4 cell;
+  `power.py --pilot` has no discordant pairs. theta stays 0.15 (barrier engages in <= 1.2 % of
+  GreedyHAP decisions; SA vs plain greedy differ in <= 0.17 % of decisions). Decision 0016.
+- **Lane-closure incident** (plan stress list, not built before): opt-in
+  `HAPLightEnv(incident=...)`, `stress.incident` in the config, `src/stress.py`
+  (`tests/test_stress.py`). A broken-down car in the kerb lane, 100 m before the stop line,
+  1800-2700 s, on the busiest signal-to-signal link by SUMO's own routes (S1 `n0_1_n0_2`,
+  S2 `n1_0_n2_0`, S3 `n3_n2`). Not a trip; seen by queue/storage measurement.
+- **D06 running** (tag `pilot-D06`, `experiments/E04_deadlock_power/pilot_incident.md`):
+  270 episodes, `vc{0.95,1.05,1.20}+incident`, seeds 7000-7005 (paired with D05), 4 workers,
+  `D:\haplight-data\runs\D06_incident_pilot`, log in the scratchpad `d06.log`. Rules: an
+  incident cell joins E4 if MP/GreedyHAP/FixedTime deadlock in >= 1 of 6; if none anywhere,
+  E4 reports upper bounds only and the **safety framing goes to the author** (0016).
+- **S3 finding for E1:** FixedTime beats every adaptive baseline on S3 (ATT 372 vs 453-484 s at
+  v/c 0.95) because greedy controllers switch 25-95 % more often and lose ~10 points of green
+  to 5 s clearances (one-seed diagnostic in 0016). Recorded, no change.
+- **UVH-26:** released RT-DETR config says 16 classes, weights have 15; the script now reads
+  the count from the checkpoint (amendment in `uvh26_kernel.md`, before any output). Full
+  RT-DETR run started 03:17 (~0.33 s/img), then COCO check, then YOLO.
 
 ## Next steps (plan Sec. 15)
 1. ~~Fix the stale first observation after `reset()` under libsumo~~ (done 2026-11-04).
