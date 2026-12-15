@@ -20,8 +20,7 @@ AQL is reported beside ATT (author, 2026-12-15).
   - Classical: **FixedTime** (Webster on peak-period flows, `fixed_time.design_flow: peak`,
     0014; co-primary), FixedTime-mean (secondary column), MaxPressure, GreedyHAP,
     GreedyHAP-SA, CABP (0011); SOTL, Efficient-MP, Advanced-MP (`baselines.classical`;
-    the controllers exist in `src/controllers.py` but `evaluate_policy.py` does not yet
-    offer them; wiring is an open item).
+    `evaluate_policy.py --add-controller`).
   - Learned: IPPO, MPLight, PressLight, CoLight-variant (single-hop), Advanced-MPLight,
     Com-MP. **A learned baseline enters a table only after it passes G02** (fidelity gate);
     one that fails is listed with its gate result. S3 trains only `baselines.learned_s3`
@@ -86,7 +85,8 @@ BCa CIs for every comparison of HAPLight-RL.
 1. E5 decision record: the operating point C and the post-fix knee (iteration budget).
 2. G02 outcome: which learned baselines pass the fidelity gate.
 3. Training seeds 5 vs 3 from a compute estimate on the server (load is shared).
-4. Wire SOTL, Efficient-MP, Advanced-MP into `scripts/evaluate_policy.py`, with tests.
+4. ~~Wire SOTL, Efficient-MP, Advanced-MP into `scripts/evaluate_policy.py`~~ (done,
+   `tests/test_evaluate_controllers.py`).
 5. Author: η = 0.6 as the single primary cell, or both η primary.
 6. The worst-rank rule for deadlocked episodes is also proposed for G02's open item
    (gridlocked files in the ratio); settle both the same way.
