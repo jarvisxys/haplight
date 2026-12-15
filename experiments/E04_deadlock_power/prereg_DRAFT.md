@@ -20,7 +20,8 @@ test with deadlock events independent within a pair, it is not:
 deadlock on the same hard seed) leaves fewer discordant pairs at the same rate difference
 and raises power. The pilot estimates that correlation. **Proposal:** n = max(300, the
 pilot-based n for power 0.8), with the calculation shown in the decision record. Script:
-`experiments/E04_deadlock_power/power.py` ⟨to write with the analysis⟩.
+`experiments/E04_deadlock_power/power.py --pilot <D05 episodes.csv>` (tests
+`tests/test_e04_power.py`).
 
 ## Design (proposed)
 
