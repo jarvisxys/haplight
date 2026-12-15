@@ -53,3 +53,14 @@ def test_gate_end_to_end(tmp_path):
     assert df.loc[("grid4x4", "MPLight"), "gate_pass"] and df.loc[("arterial4x4", "MPLight"), "passes_all_maps"]
     assert not df.loc[("grid4x4", "IPPO"), "ranking_pass"]
     assert df.loc[("grid4x4", "PressLight"), "status"] == "not evaluated"
+
+
+def test_manifest_glob_must_match_once(tmp_path):
+    import pytest
+    (tmp_path / "a" / "run_1").mkdir(parents=True)
+    (tmp_path / "a" / "run_1" / "train_log.csv").write_text("x")
+    assert g02._path(tmp_path, "a/*/train_log.csv").name == "train_log.csv"
+    (tmp_path / "a" / "run_2").mkdir()
+    (tmp_path / "a" / "run_2" / "train_log.csv").write_text("x")
+    with pytest.raises(FileNotFoundError):
+        g02._path(tmp_path, "a/*/train_log.csv")

@@ -74,6 +74,9 @@ approximate because they are read off a figure.
 evaluate_policy run per map, `--tripinfo-delay`, η = 0) and each method's `train_log.csv`;
 constants in `gate.json` (r_pub, tolerance, learning windows, Com-MP exemption). Tests:
 `tests/test_g02_analysis.py`.
+`make_jobs.py --iterations N --cas-overlay <E5 choice>` writes `jobs_train.tsv` (14 runs: 7
+learned methods x 2 maps, seed 0), `jobs_eval.tsv` (2 runs, after training) and the
+manifest. Both arguments are required, so the job list cannot exist before the E5 record.
 
 ## Not decided yet (to settle before tagging)
 

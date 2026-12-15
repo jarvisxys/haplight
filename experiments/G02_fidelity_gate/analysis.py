@@ -9,7 +9,7 @@ train_log.csv:
                "train_logs": {"MPLight": ".../train_log.csv", ...}},
    "arterial4x4": {...}}
 
-Paths are relative to the manifest's folder unless absolute. Constants come
+Paths are relative to the manifest's folder unless absolute; globs must match one file. Constants come
 from gate.json. Writes gate.csv (one row per method and map) and gate.md
 into --out, and prints the table.
 
@@ -106,8 +106,16 @@ def gate(manifest: dict, base: Path, params: dict) -> pd.DataFrame:
 
 
 def _path(base: Path, p: str) -> Path:
+    """Relative to the manifest's folder unless absolute; a glob must match exactly one file
+    (make_jobs.py writes globs over the trainers' timestamped run folders)."""
     q = Path(p)
-    return q if q.is_absolute() else base / q
+    q = q if q.is_absolute() else base / q
+    if "*" not in str(q):
+        return q
+    hits = sorted(Path(q.anchor).glob(str(q.relative_to(q.anchor)).replace("\\", "/")))
+    if len(hits) != 1:
+        raise FileNotFoundError(f"{p}: expected one match, found {len(hits)}")
+    return hits[0]
 
 
 def main() -> int:
