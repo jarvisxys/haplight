@@ -4,6 +4,8 @@
 export HAPLIGHT_BASE=/scratch/user6/haplight
 export HAPLIGHT_REPO=$HAPLIGHT_BASE/repo
 export HAPLIGHT_RUNS=$HAPLIGHT_BASE/runs
+# Root of benchmark data (env_profile route dirs are relative to it; RESCO under datasets/).
+export HAPLIGHT_DATA=$HAPLIGHT_BASE
 export PATH=$HAPLIGHT_BASE/bin:$PATH
 # Keep every cache out of $HOME (home disk is 87 % full and must stay clean).
 export UV_CACHE_DIR=$HAPLIGHT_BASE/cache/uv
