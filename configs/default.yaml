@@ -119,7 +119,7 @@ hap:
 
 # --- Fixed-time baseline (Webster on true demand) -----------------------------
 fixed_time:
-  webster: movement    # movement (v2: max q_m/mu_m per phase) | lane (critical lanes, Webster 1958)
+  webster: lane        # critical lanes, Webster 1958 (decision 0006); movement = v2 max q_m/mu_m per phase
 
 # --- Sensing noise model (paper Sec. V-E) ------------------------------------
 sensing:

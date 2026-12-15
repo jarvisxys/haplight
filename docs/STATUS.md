@@ -176,6 +176,20 @@ Last updated: 2026-12-15 (day session after author review)
 - Server cleaned again after E0 (`/scratch/user6/haplight` removed).
 - Full laptop suite: 125 passed, 1 skipped.
 
+## Decision 0005 applied, E0b, open mu question (2026-12-15, afternoon)
+- Author approved 0005 and E0b/E5 with autonomy ("ask only if important"). Applied:
+  per_metre_width 0.2533, a_bar_calibrated.hcm 8.153, storage_reference visible;
+  `test_mp_beats_fixed_time` became a sanity test (which wins on S1 is a result).
+- E0b (tag `prereg-E00b`): S1 capacity 4044 (-9.8 %, replace), a_bar_m replace, B seed-mean,
+  kappa 0.947. NOT applied yet (all measured under the new mu, see below).
+- Found: v2 Webster fixed-time collapses under the calibrated mu (S1 368 s). Fixed with
+  critical-lane Webster, `fixed_time.webster: lane` (applied; S1 back to 235 s).
+- Switches added (default off): `hap.saturation_flow.shared_lanes: split`; D03
+  `scripts/movement_discharge.py`; job queue `scripts/server/queue.sh`; E5 job list ready.
+- **Open, asked the author (decision 0006):** with the calibrated mu, GreedyHAP is 13 % slower than
+  FixedTime on S1 nominal (v2 clipped mu: level). In-network discharge does not settle which mu
+  is right. E5 waits for this. Server cleaned.
+
 ## Next steps (plan Sec. 15)
 1. ~~Fix the stale first observation after `reset()` under libsumo~~ (done 2026-11-04).
 2. ~~Backend parity test and per-episode speed benchmark~~ (done 2026-11-04).
