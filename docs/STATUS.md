@@ -117,7 +117,8 @@ Last updated: 2026-12-15 (unattended night session)
   by about 25 users. Everything HAPLight writes is under `/scratch/user6/haplight` (uv, Python
   3.12, caches, code, runs); jobs run at `nice -n 10`. `/scratch/user6/carla` is not ours.
 - **Author's condition: the cores may be used, but everything must be deleted from the server
-  when the work is finished** (`pull.sh`, then `cleanup.sh`).
+  when the work is finished** (`pull.sh`, then `cleanup.sh`). Done after P01 on 2026-12-15:
+  `/scratch/user6/haplight` removed; re-create with `scripts/server/setup.sh` (about 5 min).
 - Server test suite at `7c65aae`: 101 passed, 1 skipped (same as the laptop).
 
 ## CAS findings and pilot (2026-12-15, unattended session)
@@ -130,11 +131,14 @@ Last updated: 2026-12-15 (unattended night session)
 - `scripts/train.py --action-set {filter,cas,none}` and `scripts/evaluate_policy.py
   --action-set ...` (adds GreedyHAP-SA for CAS); experiment overlays via `--override YAML`
   (`src/config.py`), recorded with hashes in metadata.
-- P01 pilot pre-registered (`experiments/P01_cas_pilot/prereg.md`, tag `prereg-P01`; analysis
-  script committed before results): S1, seeds 0-2, 40 iterations, arms CAS C=6, CAS C=25,
-  unconstrained; evaluation on validation seeds 100-119. Running on the server since
-  2026-12-15 03:00 IST (outputs `/scratch/user6/haplight/runs/P01`).
-- Theorem checks: `src/sfsim.py` (store-and-forward simulator, greedy / adversarial-CAS /
+- P01 pilot (pre-registered, tag `prereg-P01`) DONE: S1, seeds 0-2, 40 iterations, arms CAS
+  C=6 / C=25 / unconstrained, evaluated on validation seeds 100-119. Gate "pilot beats greedy
+  HAP" PASSES; rule 1 chose C=6 (now in the config). At eta=0.6: CAS C=6 +5.3 s median ATT vs
+  greedy HAP [BCa +2.8, +8.0], 3/3 seeds, 1 gridlock vs greedy's 3/20 seeds. Caveats in decision
+  0003: FixedTime is level with CAS C=6 (gains below the 2 % MPE), and C=25 is better at eta=0.
+  Data: `D:\haplight-data\runs\server\P01\` (checkpoints, evaluations, logs, p01_report.json).
+- Theorem checks (decision 0002, full grid 1,470 runs, `results/theory/T_20261215`):
+  `src/sfsim.py` (store-and-forward simulator, greedy / adversarial-CAS /
   random-CAS policies, predicted bound (B0 + N C)/eps for isolated intersections),
   `tests/test_sfsim.py` (12 tests), `scripts/theorem_check.py` (full grid). Short runs: inside
   the capacity region adversarial CAS stays bounded, at most 22 % of the predicted bound, the
@@ -154,5 +158,7 @@ Last updated: 2026-12-15 (unattended night session)
 5. Download UVH-26 to `D:\haplight-data\datasets`.
 6. ~~Implement CAS with tests, wire it into training, store-and-forward theorem checker~~
    (done 2026-12-15: `src/cas.py`, `scripts/train.py --action-set cas`, `src/sfsim.py`).
-7. P01 CAS pilot on S1 (running); then evaluate and apply the pre-registered rules.
-8. E0 after author review of the draft; S3 rebuild; UVH-26 download.
+7. ~~P01 CAS pilot on S1~~ (done 2026-12-15, gate passed, decision 0003).
+8. Author review: decisions 0001-0003 and the E0 draft (`experiments/E00_revalidation/`).
+9. E0 (fresh-process fix in the v2 calibration scripts first), then the E5 C-grid at both
+   eta values with FixedTime in the criterion, then E1. S3 rebuild; UVH-26 download.
