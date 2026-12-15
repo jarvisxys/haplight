@@ -133,6 +133,22 @@ sensing:
   size_order: [twowheeler, auto, car, truck, bus]
   train_eta_range: [0.0, 0.6]
   eval_eta_grid: [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]
+  # Decision 0017: measured confusion kernel and per-class miss rate of RT-DETRv2-X
+  # (UVH-26 MV weights) on the UVH-26 validation split; copied by
+  # scripts/apply_uvh26_kernel.py, never hand-typed. Opt-in: kernel: empirical gives
+  # C = (1 - eta) I + eta K, dropout eta q_c (src/sensing.py).
+  kernel: synthetic
+  empirical:
+    source: "D:\\haplight-data\\runs\\E03_uvh26\\rtdetrv2_x\\kernel\\kernel.json"
+    source_sha256: c76b701afe773ca57d499ecc584916f9f9af95904657947f271f2adb6263f163
+    fallback_rows: []
+    K:
+      - [0.99887398914935, 0.0005800661957894019, 0.0005118231139318251, 3.412154092878834e-05, 0.0]
+      - [0.0030778395552025417, 0.9736894360603654, 0.00665210484511517, 0.015091342335186657, 0.0014892772041302622]
+      - [0.001903891554337065, 0.0054832076764907475, 0.9837788439570482, 0.006092452973878608, 0.0027416038382453737]
+      - [0.0, 0.028410093523910357, 0.013763896241397565, 0.9362978648314805, 0.021528145403211577]
+      - [0.0, 0.003153153153153153, 0.013063063063063063, 0.0481981981981982, 0.9355855855855856]
+    q: [0.05130778195001942, 0.03773765166714436, 0.037457850755021255, 0.06899950714637752, 0.05087644292432664]
 
 # --- RL (paper Table VI) -----------------------------------------------------
 rl:

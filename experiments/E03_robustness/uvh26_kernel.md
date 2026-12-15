@@ -114,5 +114,23 @@ Implementation only; the method above is unchanged.
    `remap_mscoco_category: false` the output index is the category id, as stated above;
    index 0 is unused. The COCO pipeline check (step 7) tests this mapping.
 2. YOLOv11-X is read from the Ultralytics CLI's `save_txt`/`save_conf` label files
-   (`--yolo-txt`), not JSON; the CLI runs in a `uv run --with ultralytics` overlay of the
-   vision environment, so no AGPL code is imported by this repository.
+   (`--yolo-txt`), not JSON. The CLI runs in a separate throwaway environment
+   (`D:\haplight-data\vision\yolo-venv`, CUDA torch 2.7.1 + ultralytics; a `uv run --with
+   ultralytics` overlay pulled a CPU-only torch and was abandoned before any inference), so
+   no AGPL code is imported by this repository.
+
+## Amendment 3 (2026-12-16, 05:05 IST, before any YOLO output was analysed)
+
+Only a 5-image smoke run of YOLO had been seen, as a check that it runs.
+
+- **Confidence floor:** YOLOv11-X is run with a confidence floor of 0.25, not 0.01.
+  - Every threshold used in the analysis is at least 0.3.
+  - With greedy NMS, a box can only be suppressed by a higher-scoring one, and the 300-box
+    cap keeps the top scores. So the set of boxes above any threshold of at least 0.25 is
+    the same with either floor.
+  - At 0.01, post-processing took about 3 s per image.
+- **No COCO check for YOLO:** step 7's check is for RT-DETR's released post-processing; mAP
+  would need a floor near 0.001. YOLO's class mapping (index = category id − 1) is checked
+  by its kernel diagonal instead: a wrong mapping would put the mass off the diagonal.
+- **Chunks:** the CLI runs in chunks of 50 images. On Windows, Ultralytics does not detect
+  `yolo.exe` as the CLI, so it keeps every result (and its full image) in memory.
