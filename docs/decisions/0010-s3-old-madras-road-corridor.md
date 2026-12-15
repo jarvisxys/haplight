@@ -78,3 +78,38 @@ S3 is these 4, west to east:
 Capacity and demand scale via `scripts/calibrate_demand.py --scenario s3`, read-only. The
 values go into `demand.*.s3_omr` through an addendum to this record, after which S3 can
 enter E1/E2/E3.
+
+## Addendum (2026-12-15): demand calibration applied
+
+`calibrate_demand.py --scenario s3` (read-only, 1800 s episodes, 1 seed per scale, plus 2
+extra seeds at the knee and plateau; output `results/s3_calib/capacity.json`). It used the
+same rule as S1/S2:
+
+| scale | offered veh/h | throughput veh/h (seed mean) | AQL | ATT s |
+|---|---|---|---|---|
+| 1.0 | 2160 | 2122 | 51 | 261 |
+| 1.5 | 3240 | 2490 | 189 | 355 |
+| 2.0 | 4320 | 2664 | 300 | 410 |
+| 4.0 | 8640 | 2945 | 520 | 590 |
+| 6.0 | 12960 | 3071 | 582 | 651 |
+| 8.0 | 17280 | 3158 | 613 | 676 |
+
+Applied to `configs/default.yaml`:
+
+- `demand.capacity_veh_per_h.s3_omr`: 3058.0 (plateau mean over scales 4, 6 and 8)
+- `scale_nominal.s3_omr`: 1.2034 (v/c ≈ 0.85)
+- `scale_surge.s3_omr`: 1.4865 (v/c ≈ 1.05)
+
+`nets/omr4` was rebuilt at the nominal scale.
+
+Two cautions for the paper:
+
+1. **The plateau is soft.** Throughput still rises 7 % from scale 4 to 8. On a corridor the
+   short ODs (side road to the next exit) keep flowing while the through ODs queue, so the
+   network "capacity" depends on the OD mix being served. S3 v/c values are therefore less
+   exact than on S1/S2.
+2. **Nominal demand is already congested.** The 3600 s check at the nominal scale gave 2413
+   trips, AQL 155, ATT 387 s, mean 1.4 vehicles waiting to enter (maximum 45) and a mean
+   depart delay of 2.3 s. The script flags this: the nominal v/c understates demand
+   pressure. This suits a robustness and gridlock study. Because the same rule was used for
+   all three scenarios, the value was not tuned by hand.

@@ -323,9 +323,9 @@ demand:
   # Filled by scripts/calibrate_demand.py (capacity sweep under GreedyHAP).
   # null until calibration has run; scripts/build_nets.py falls back to a
   # demand_scale of 1.0 with a printed note if so.
-  scale_nominal: {s1_arterial: 1.0610, s2_grid: 1.2875}       # v/c ~ 0.85
-  scale_surge: {s1_arterial: 1.3106, s2_grid: 1.5904}          # v/c ~ 1.05 (surge test)
-  capacity_veh_per_h: {s1_arterial: 4044.2667, s2_grid: 6543.3333}   # measured throughput plateau
+  scale_nominal: {s1_arterial: 1.0610, s2_grid: 1.2875, s3_omr: 1.2034}       # v/c ~ 0.85
+  scale_surge: {s1_arterial: 1.3106, s2_grid: 1.5904, s3_omr: 1.4865}          # v/c ~ 1.05 (surge test)
+  capacity_veh_per_h: {s1_arterial: 4044.2667, s2_grid: 6543.3333, s3_omr: 3058.0}   # measured throughput plateau
 
 # --- Evaluation protocol (paper Table IV, Table VII) -------------------------
 evaluation:
