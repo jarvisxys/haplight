@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-15 (night: decision 0012 -> S1/S2 rebuilt with protected phasing; E5 stopped; E0c running)
+Last updated: 2026-12-15 (night: 0012 protected phasing; 0013 stage 1 applied; E0c stage 2 running; G02 wiring)
 
 ## Where things stand
 - v3 plan approved: `docs/plan/HAPLight_v3_Research_Plan.pdf`.
@@ -262,11 +262,14 @@ Last updated: 2026-12-15 (night: decision 0012 -> S1/S2 rebuilt with protected p
 - **E5 stopped** (9/42 jobs done; partial data `D:\haplight-data\runs\server\E05`).
   **E2 finished on all-G nets** (primary "supported" at eta 0, effect only at dispersion 1;
   superseded). The server setup is kept (re-runs pending); cleanup after the last re-run.
-- **E0c running on the server** (tag `prereg-E00c`, `experiments/E00_revalidation/prereg_E0c.md`):
-  stage 1 = capacity S1/S2 (`jobs_e0c_stage1.tsv`, session `haplight_e0c1`, outputs
-  `runs/e0c/`); then decision 0013 applies capacity/scale, rebuild nets, commit, push_code;
-  stage 2 = a_bar_m (S1/S2/S3), B, kappa/occupancy, D01 (`jobs_e0c_stage2.tsv`); then 0013
-  completes; then E5 -> G01 -> E2 re-runs.
+- **E0c** (tag `prereg-E00c`, `experiments/E00_revalidation/prereg_E0c.md`): stage 1 done and
+  applied (decision 0013: capacity S1 2988.32 / S2 5736.72 veh/h, scale_nominal 0.7840 / 1.1288,
+  nets rebuilt, commit e0e241c). **Stage 2 running** on the server (session `haplight_e0c2`,
+  rev e0e241c, jobs e0c_a/b/s/d01, outputs `runs/e0c/`). When done: pull e0c, finish 0013
+  (install a_bar files for S1/S2/S3, B, kappa, D01; compare new vs installed a_bar_m and say
+  whether B/kappa need re-measuring), commit, push_code; then tag `prereg-E05C-r2` and launch
+  E5 re-run (`experiments/E05_cas_grid/jobs.tsv`, job names e05r_*, outputs `runs/E05r`), then
+  G01 and E2 re-runs.
 - RESCO fidelity gate G02: draft only (`experiments/G02_fidelity_gate/prereg_DRAFT.md`). RESCO
   data on D: (CC BY-NC-SA, not in repo). The MP gap on RESCO grid4x4 (100 s vs RESCO's ~35 s) is
   decomposed in the draft: ~53 s is timing (g_min 10 + 5 s clearance), ~4 s RESCO's pressure

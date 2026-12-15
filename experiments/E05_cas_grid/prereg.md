@@ -66,3 +66,13 @@ seeds × 20 validation seeds = 60 pairs:
   the frontier at greedy storage-aware HAP.
 - Storage-aware pressure follows decision 0005 (E0 rule R5). If θ is re-based there, the CAS
   uses the corrected occupancy, and P01 is not compared with this grid.
+
+## Amendment: re-run on the protected nets (2026-12-15, before the re-run's launch)
+
+Decision 0012 (author's option C) rebuilt S1 and S2 with protected approach-wise phasing, and
+decision 0013 recalibrated them (E0c). The 9 runs completed under tag `prereg-E05C` were on
+the all-'G' 2-phase nets; they are kept under `runs/E05` as superseded references and are not
+pooled with or compared against the re-run. The re-run uses this prereg unchanged (arms,
+seeds, budget, validation seeds, decision rule), with job names `e05r_*` and outputs under
+`runs/E05r` (`make_jobs.py`). It launches after decision 0013 is complete, on one code
+revision recorded in every run; tag `prereg-E05C-r2`.
