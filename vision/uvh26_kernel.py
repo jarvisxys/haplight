@@ -9,7 +9,8 @@ counting logic is tested in the main environment (tests/test_uvh26_kernel.py).
         --gt D:/.../UVH-26-MV-Val.json --gt-st D:/.../UVH-26-ST-Val.json --out <dir>
 
 A run directory from uvh26_infer_rtdetr.py (raw.npz) is converted to one class per query
-(argmax of the per-class scores). Any other detector is given as dets.json:
+(argmax of the per-class scores). YOLOv11 output is read from the Ultralytics command-line
+tool's label files (--yolo-txt). Any other detector is given as dets.json:
 {file_name: [[category_id, score, x, y, w, h], ...]} with one class per box.
 """
 from __future__ import annotations
@@ -172,6 +173,22 @@ def dets_from_json(path: Path, cmap: dict[int, int]):
     return out
 
 
+def dets_from_yolo_txt(labels_dir: Path, gt_json: Path, cmap: dict[int, int]):
+    """Ultralytics `save_txt save_conf` output: one `<stem>.txt` per image, rows
+    `cls cx cy w h conf` normalised to the image; cls = category_id - 1 (released config).
+    An image with no detections has no file."""
+    d = json.loads(Path(gt_json).read_text(encoding="utf-8"))
+    out = {}
+    for im in d["images"]:
+        f = Path(labels_dir) / (Path(im["file_name"]).stem + ".txt")
+        r = np.loadtxt(f, ndmin=2) if f.exists() and f.stat().st_size else np.zeros((0, 6))
+        W, H = float(im["width"]), float(im["height"])
+        cx, cy, w, h = r[:, 1] * W, r[:, 2] * H, r[:, 3] * W, r[:, 4] * H
+        xywh = np.stack([cx - w / 2, cy - h / 2, w, h], -1).reshape(-1, 4)
+        out[im["file_name"]] = (np.array([cmap.get(int(c) + 1, -1) for c in r[:, 0]], int), r[:, 5], xywh)
+    return out
+
+
 def measure(gt, dets, conf, iou_thr):
     names = sorted(gt)
     missing = [n for n in names if n not in dets]
@@ -231,7 +248,9 @@ def fmt_table(K, q, n, klo=None, khi=None) -> str:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--dets", type=Path, required=True, help="run dir with raw.npz, or dets.json")
+    ap.add_argument("--dets", type=Path, required=True,
+                    help="run dir with raw.npz, a YOLO labels dir (--yolo-txt), or dets.json")
+    ap.add_argument("--yolo-txt", action="store_true", help="--dets is an Ultralytics labels dir")
     ap.add_argument("--gt", type=Path, required=True, help="UVH-26-MV-Val.json (primary)")
     ap.add_argument("--gt-st", type=Path, help="UVH-26-ST-Val.json (sensitivity)")
     ap.add_argument("--out", type=Path, required=True)
@@ -243,7 +262,12 @@ def main() -> None:
     args = ap.parse_args()
 
     gt, cmap = load_gt(args.gt)
-    dets = dets_from_raw(args.dets, cmap) if args.dets.is_dir() else dets_from_json(args.dets, cmap)
+    if args.yolo_txt:
+        dets = dets_from_yolo_txt(args.dets, args.gt, cmap)
+    elif args.dets.is_dir():
+        dets = dets_from_raw(args.dets, cmap)
+    else:
+        dets = dets_from_json(args.dets, cmap)
     _, recs, fps = measure(gt, dets, args.conf, args.iou)
     res = {"classes": STUDY_CLASSES, "mapping": UVH_TO_STUDY, "conf": args.conf, "iou": args.iou,
            "resamples": args.resamples, "seed": args.seed, "gt": str(args.gt), "dets": str(args.dets),

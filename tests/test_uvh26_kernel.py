@@ -98,3 +98,21 @@ def test_bootstrap_brackets_point_estimate():
     assert np.all(klo <= K + 1e-12) and np.all(K <= khi + 1e-12)
     assert np.all(qlo <= q) and np.all(q <= qhi)
     assert np.all(khi - klo < 0.1)
+
+
+def test_yolo_txt_loader(tmp_path):
+    import json
+    gt = {"images": [{"id": 1, "file_name": "a.png", "width": 100, "height": 50},
+                     {"id": 2, "file_name": "b.png", "width": 100, "height": 50}],
+          "annotations": [], "categories": CATS}
+    (tmp_path / "gt.json").write_text(json.dumps(gt), encoding="utf-8")
+    lab = tmp_path / "labels"
+    lab.mkdir()
+    # cls 6 = Three-wheeler (category_id 7); cls 13 = Others
+    (lab / "a.txt").write_text("6 0.5 0.5 0.2 0.4 0.9\n13 0.1 0.1 0.1 0.1 0.8\n", encoding="utf-8")
+    d = uk.dets_from_yolo_txt(lab, tmp_path / "gt.json", uk.category_map(CATS))
+    cls, sc, xywh = d["a.png"]
+    assert cls.tolist() == [uk.STUDY_CLASSES.index("auto"), -1]
+    assert sc.tolist() == [0.9, 0.8]
+    assert xywh[0].tolist() == pytest.approx([40, 15, 20, 20])
+    assert len(d["b.png"][0]) == 0
