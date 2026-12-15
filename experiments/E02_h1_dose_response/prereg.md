@@ -57,3 +57,13 @@ Otherwise **not supported**, reported as a boundary result.
 - FixedTime: median AQL (both units) and ATT per level, and the paired HAP-vs-FixedTime
   relative differences with BCa CIs.
 - The same tests at η = 0.6.
+
+## Amendment: re-run on the protected S2 net (2026-12-15, before the re-run's launch)
+
+Decision 0012 (author's option C) rebuilt S2 with protected approach-wise phasing; decision
+0013 set its new capacity and nominal demand scale (1.1288). The first E2 run (all-'G'
+2-phase net, `results/E02/`) is kept as a superseded reference and is not compared with the
+re-run. The re-run uses this prereg unchanged (levels, controllers, count estimator, seeds,
+η, analysis), on the college server (`jobs_r2.tsv`, output `runs/E02r/`), tag
+`prereg-E02-r2`. It does not depend on E0c stage 2: the count estimator uses no ā_m, and
+the storage reference for spillback is geometric.
