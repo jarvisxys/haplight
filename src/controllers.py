@@ -376,6 +376,107 @@ class AdvancedMP(Controller):
 STORAGE_REFERENCES = ("edge", "visible")
 
 
+def cabp_pressure(q: float, c: float, m: float, c_inf: float) -> float:
+    """CABP road pressure, Gregoire et al. (2015) Eq. (5):
+
+        P(Q) = min(1, [Q/C_inf + (2 - C/C_inf)(Q/C)^m] / [1 + (Q/C)^(m-1)])
+
+    P(0) = 0 and P(C) = 1; the min caps a road at or past capacity.
+    """
+    if c <= 0:
+        return 1.0 if q > 0 else 0.0
+    r = q / c
+    return min(1.0, (q / c_inf + (2.0 - c / c_inf) * r**m) / (1.0 + r ** (m - 1)))
+
+
+def cabp_edge_capacity(env, edge: str, vehicle_space_m: float) -> float:
+    """Capacity C_a in vehicles: lane length / vehicle_space_m summed over the
+    edge's lanes (the paper's rule, Sec. V-A). Each lane length is cut at
+    catchment_length_m, because the counts CABP reads stop there (the same
+    reason the HAP storage reference is the visible part, decision 0005)."""
+    total = 0.0
+    for k in range(env._n_lanes_edge[edge]):
+        length = env._lane_length[f"{edge}_{k}"]
+        total += min(length, env.catchment_len) / vehicle_space_m
+    return total
+
+
+class CABP(Controller):
+    """Capacity-aware backpressure (Gregoire, Qian, Frazzoli, de La Fortelle
+    and Wongpiromsarn, IEEE TCNS 2015, arXiv:1309.6484v3), Algorithm 1:
+
+        Pi_a   = P_a(Q_a)                       road pressure, Eq. (5)
+        W_ab   = d_ab * max(Pi_a - Pi_b, 0)     link weight
+        phase  = argmax_p  sum_ab W_ab mu_ab(p)
+
+    Q_a is the halting-vehicle count of the WHOLE incoming road, each
+    vehicle once (info["in_edge_counts_hat"], so the env must be built with
+    in_edge_counts=True); Q_b is the sensed count of the downstream road
+    (counts_hat_downstream), the same channel MaxPressure reads. Counts are
+    raw vehicles (rho = 1), as in the paper. mu_ab is env.mu, the same
+    service rates every other pressure controller uses.
+
+    Ties (most often every W_ab = 0) are broken as Theorem 2 requires:
+    prefer phases with a movement that has vehicles waiting, room downstream
+    (Q_b < C_b) and mu_ab > 0; among those keep the current phase if it
+    qualifies, otherwise take the lowest index.
+
+    The paper's fixed 15 s slot is not used; CABP decides on the same
+    decision interval and under the same g_min mask as every other
+    controller here.
+    """
+
+    def __init__(self, env, cfg: dict | None = None):
+        self.env = env
+        c = (cfg or env.cfg)["baselines"]["cabp"]
+        self.m = float(c["m"])
+        self.c_inf = float(c["c_inf"])
+        self.vehicle_space_m = float(c["vehicle_space_m"])
+        self._cap: Dict[str, float] = {}
+
+    def capacity(self, edge: str) -> float:
+        if edge not in self._cap:
+            self._cap[edge] = cabp_edge_capacity(self.env, edge, self.vehicle_space_m)
+        return self._cap[edge]
+
+    def weights(self, info, i: str) -> tuple[Dict[str, float], Dict[str, bool]]:
+        """(W_ab per movement, tie-break eligibility per movement) at i."""
+        q_in = info["in_edge_counts_hat"]
+        if q_in is None:
+            raise RuntimeError("CABP needs HAPLightEnv(..., in_edge_counts=True)")
+        w, eligible = {}, {}
+        for mv in self.env.movements[i]:
+            a, b = mv.split("->")
+            qa = _rho1(q_in[i][a])
+            qb = _rho1(info["counts_hat_downstream"][i][mv])
+            cb = self.capacity(b)
+            pi_a = cabp_pressure(qa, self.capacity(a), self.m, self.c_inf)
+            pi_b = cabp_pressure(qb, cb, self.m, self.c_inf)
+            w[mv] = max(pi_a - pi_b, 0.0)
+            eligible[mv] = (
+                _rho1(info["counts_hat"][i][mv]) > 0
+                and qb < cb
+                and self.env.mu[i][mv] > 0
+            )
+        return w, eligible
+
+    def act(self, obs, info) -> Dict[str, int]:
+        actions = {}
+        for i in self.env.intersections:
+            w, eligible = self.weights(info, i)
+            mu = self.env.mu[i]
+            mask = info["action_masks"][i]
+            allowed = [p for p in range(len(self.env.phases[i])) if mask[p]]
+            val = {p: phase_pressure(self.env.phases[i][p], mu, w) for p in allowed}
+            best = max(val.values())
+            tied = [p for p in allowed if val[p] >= best - 1e-12]
+            good = [p for p in tied if any(eligible[mv] for mv in self.env.phases[i][p])]
+            pool = good or tied
+            cur = info["current_phase"][i]
+            actions[i] = cur if cur in pool else pool[0]
+        return actions
+
+
 def storage_reference(env) -> dict[str, dict[str, float]]:
     """The storage that sensed occupancy is measured against, from
     cfg["hap"]["storage_reference"] (default "edge"):

@@ -121,6 +121,7 @@ class HAPLightEnv:
         use_libsumo: bool = True,
         sublane_simulation: bool = True,
         advanced_mp_running_demand: bool = False,
+        in_edge_counts: bool = False,
     ):
         self.net_dir = Path(net_dir)
         self.cfg = cfg
@@ -138,6 +139,13 @@ class HAPLightEnv:
         # running_demand_hat's docstring for why this is exact, not an
         # approximation, for this codebase's own scenario geometry.
         self.advanced_mp_running_demand = advanced_mp_running_demand
+        # Opt-in, default False: a sensed count of the halting vehicles on
+        # each INCOMING edge, each vehicle once (CABP's road queue Q_a needs
+        # this; summing counts_hat over movements double-counts shared
+        # lanes, decision 0007). Drawn from its own SensingModel on a fourth
+        # seed stream, so turning it on leaves every other channel's noise,
+        # and every existing run, bit-identical.
+        self.in_edge_counts = in_edge_counts
         self._lane_max_speed: Dict[str, float] = {}
         self._lane_to_edge: Dict[str, str] = {}  # P5-2: lane -> its OWN edge
         self._advanced_mp_radius: Dict[str, float] = {}  # edge -> subscribeContext radius
@@ -195,7 +203,10 @@ class HAPLightEnv:
         # sweeps must not let SUMO's own stochastic realisation and the
         # sensing-noise draw be correlated through a shared seed).
         ss = np.random.SeedSequence(seed)
-        sumo_ss, sensing_ss, env_ss = ss.spawn(3)
+        # spawn(4)[:3] == spawn(3): the fourth stream (in-edge counts) was
+        # added without moving the first three.
+        sumo_ss, sensing_ss, env_ss, in_edge_ss = ss.spawn(4)
+        self._in_edge_ss = in_edge_ss
         self._sumo_seed = int(sumo_ss.generate_state(1)[0] % (2**31 - 1))
         self._sensing_ss = sensing_ss
         self._rng = np.random.default_rng(env_ss)
@@ -320,6 +331,13 @@ class HAPLightEnv:
             self.cfg, all_movements, eta=self.eta,
             rng=np.random.default_rng(self._sensing_ss),
         )
+        self._in_edge_sensing = None
+        if self.in_edge_counts:
+            in_edges = sorted({mv.split("->")[0] for movs in self.movements.values() for mv in movs})
+            self._in_edge_sensing = SensingModel(
+                self.cfg, in_edges, eta=self.eta,
+                rng=np.random.default_rng(self._in_edge_ss),
+            )
 
         self._sim_time = 0.0
         self._current_phase_idx = {i: 0 for i in self.intersections}
@@ -1070,6 +1088,16 @@ class HAPLightEnv:
                     x_down_hat = weighted_queue_from_counts(fleet, corrupted_down) * down_bias
                 w_hat[i][mv] = movement_weight(x_hat[i][mv], {"agg": x_down_hat}, {"agg": 1.0})
 
+        in_edge_counts_hat = None
+        if self._in_edge_sensing is not None:
+            in_edge_counts_hat = {}
+            for i in self.intersections:
+                in_edge_counts_hat[i] = {}
+                for e in sorted({mv.split("->")[0] for mv in self.movements[i]}):
+                    c = self._in_edge_sensing.corrupt_counts(e, per_edge_true.get(e, {}))
+                    b = self._in_edge_sensing.bias(e)
+                    in_edge_counts_hat[i][e] = {k: n * b for k, n in c.items()}
+
         if self.estimator == "count" and self.eta == 0.0:
             for i in self.intersections:
                 for mv in self.movements[i]:
@@ -1104,6 +1132,7 @@ class HAPLightEnv:
             "counts_hat": counts_hat,
             "running_counts_hat": running_counts_hat,
             "counts_hat_downstream": counts_hat_downstream,
+            "in_edge_counts_hat": in_edge_counts_hat,
             "mu": self.mu,
             "phases": self.phases,
             "n_lanes": self._n_lanes,

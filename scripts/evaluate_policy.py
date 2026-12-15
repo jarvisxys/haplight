@@ -42,14 +42,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from src import metrics  # noqa: E402
 from src.cas import CertifiedActionSet
 from src.config import load_config, provenance
-from src.controllers import Controller, FixedTime, GreedyHAP, MaxPressure  # noqa: E402
+from src.controllers import CABP, Controller, FixedTime, GreedyHAP, MaxPressure  # noqa: E402
 from src.env import HAPLightEnv  # noqa: E402
 from src.hap import Fleet  # noqa: E402
 from src.policy import HAPLightPolicy, movement_index_phases  # noqa: E402
 from src.ppo import select_action  # noqa: E402
 from src.safety_filter import SafetyFilter, calibrate_threshold  # noqa: E402
 
-SCENARIO_NET = {"s1": "arterial5", "s2": "grid4x4"}
+SCENARIO_NET = {"s1": "arterial5", "s2": "grid4x4", "s3": "omr4"}
 METRIC_KEYS = ["att", "awt", "aql", "aql_veh", "tp", "pwd"]
 GRIDLOCK_KEY = "gridlock"  # binary per-episode: env.pending_count() > 0 at truncation
 
@@ -214,6 +214,9 @@ def run_episode(
         # Advanced-MPLight's state-builder reads the cached running-demand
         # channel, which is only populated when this is on (P5-1).
         advanced_mp_running_demand=(baseline_key == "advanced_mplight"),
+        # CABP's road queue Q_a; its own seed stream, so the other
+        # controllers' noise is unchanged whether or not this is on.
+        in_edge_counts=(controller_name == "CABP"),
     )
     try:
         if controller_name == "FixedTime":
@@ -222,6 +225,8 @@ def run_episode(
             controller = MaxPressure(env)
         elif controller_name == "GreedyHAP":
             controller = GreedyHAP(env)
+        elif controller_name == "CABP":
+            controller = CABP(env)
         elif controller_name == "GreedyHAP-SA":
             # Storage-aware greedy HAP with the CAS's theta: what a
             # CAS(gamma=0, C=0) policy reduces to, i.e. the CAS anchor.
@@ -235,6 +240,10 @@ def run_episode(
             kwargs["use_filter"] = controller_name == "HAPLight-RL" and action_set == "filter"
             kwargs["use_cas"] = action_set == "cas"
             controller = HAPLightRLController(env, policy, B, **kwargs)
+        elif controller_name == "Com-MP":
+            from src.com_mp import ComMPController  # noqa: E402
+
+            controller = ComMPController(env, cfg, policy_state_dict)
         elif baseline_key is not None:
             from src.rl_baselines import BaselineRLController, make_policy  # noqa: E402
 
@@ -277,7 +286,7 @@ def main() -> int:
                      help="how the trained policy is constrained, matching scripts/train.py: filter "
                           "(default, v2 behaviour), cas (Certified Action Set, adds GreedyHAP-SA, "
                           "its gamma=C=0 anchor), none (g_min mask only)")
-    ap.add_argument("--scenario", choices=["s1", "s2"], default="s1")
+    ap.add_argument("--scenario", choices=sorted(SCENARIO_NET), default="s1")
     ap.add_argument("--checkpoint", required=True)
     ap.add_argument("--seeds", type=int, nargs="+", default=list(range(10)),
                      help="n>=10 is now the standard (P4c-15): almost every "
@@ -297,7 +306,9 @@ def main() -> int:
     ap.add_argument("--baseline-checkpoint", action="append", default=[], metavar="KEY=PATH",
                      help="Phase 5 RL baseline to include, repeatable, e.g. "
                           "--baseline-checkpoint advanced_mplight=results_baselines/<run>/checkpoint.pt "
-                          "(keys: " + ", ".join(sorted(BASELINE_DISPLAY.values())) + ")")
+                          "(keys: " + ", ".join(sorted(BASELINE_DISPLAY.values())) + ", com_mp)")
+    ap.add_argument("--add-controller", action="append", default=[], choices=["CABP"],
+                     help="extra classical controller column, repeatable (decision 0011)")
     args = ap.parse_args()
 
     cfg = load_config(args.config, args.override)
@@ -341,10 +352,17 @@ def main() -> int:
         if args.action_set == "cas":
             controller_names.append("GreedyHAP-SA")
         controller_names.append("HAPLight-RL")
+    controller_names += [c for c in args.add_controller if c not in controller_names]
     for spec in args.baseline_checkpoint:
         if "=" not in spec:
             raise SystemExit(f"--baseline-checkpoint expects KEY=PATH, got {spec!r}")
         key, path = spec.split("=", 1)
+        if key == "com_mp":  # own network and value normaliser (src/com_mp.py)
+            cck = torch.load(path, map_location="cpu")
+            baseline_states["Com-MP"] = {"net": cck["net"], "normalizer": cck["normalizer"]}
+            controller_names.append("Com-MP")
+            print(f"Loaded baseline Com-MP from {path} (iteration {cck['iteration']})")
+            continue
         if key not in key_to_display:
             raise SystemExit(f"unknown baseline key {key!r}; expected one of {sorted(key_to_display)}")
         from src.rl_baselines import make_policy  # noqa: E402

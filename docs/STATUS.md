@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-15 (evening: E5 on the server, G01 passed, E2 running on the laptop)
+Last updated: 2026-12-15 (late: S3 built, CABP and Com-MP baselines; E5 on the server, E2 on the laptop)
 
 ## Where things stand
 - v3 plan approved: `docs/plan/HAPLight_v3_Research_Plan.pdf`.
@@ -224,6 +224,27 @@ Last updated: 2026-12-15 (evening: E5 on the server, G01 passed, E2 running on t
   `results/E02/`). Then `experiments/E02_h1_dose_response/analysis.py results/E02/episodes.csv`.
 - E5 is slower than estimated: S2 jobs about 12.5 min per iteration (about 8 h each), so the
   grid needs about 30 h (ends around 2026-12-16 evening).
+
+## S3, baselines (2026-12-15, late)
+- **S3 = 4-signal Old Madras Road corridor (decision 0010)**, `nets/omr4`, built from OSM by
+  `scripts/extract_s3_osm.py` + `build_nets.py --scenario s3` (approach-wise phasing,
+  `--tls.layout incoming`, lane-gravity OD with an ASSUMED inbound share 0.6). The plan's 5 nodes
+  were mislabelled (only 2 are on OMR). Picture: `D:\haplight-data\figures\s3_omr4_network.png`.
+  Demand calibration (`calibrate_demand --scenario s3`, `results/s3_calib/`) was running; its
+  values go into an addendum to 0010 and the config, then rebuild `nets/omr4`.
+- Learned baselines' `reward_form` moved pressure_raw -> total_queue (decision 0009 plan rule).
+- **CABP (decision 0011)**: `src/controllers.py::CABP`, Eq. (5) with the paper's m=2, C_inf=200,
+  7.5 m per vehicle (`baselines.cabp`). Q_a from a new opt-in env channel
+  `in_edge_counts=True` (unique vehicles per incoming edge, own fourth seed stream: other
+  channels bit-identical, tested). `evaluate_policy.py` knows "CABP". Tests `tests/test_cabp.py`.
+- **PWBP deferred** (0011): correct source arXiv:1810.11406; a faithful version needs
+  per-destination density along whole links and an empirical flux model; the plan accepts CABP
+  alone for the finite-storage row.
+- **Com-MP adapted (0011)**: the authors' repo has NO licence, so reimplemented from the paper
+  (nothing copied): `src/com_mp.py` (alpha-mix of count-MP and HAP min-max phase pressures,
+  MAPPO with centralised critic, grouped log-prob, actor-invalid masking, value normaliser),
+  `scripts/train_com_mp.py` (same budget/eta/isolation as other baselines), `rl_baselines.com_mp`
+  config, `tests/test_com_mp.py`. Not yet trained; needs a smoke run and an evaluate_policy hook.
 
 ## Next steps (plan Sec. 15)
 1. ~~Fix the stale first observation after `reset()` under libsumo~~ (done 2026-11-04).

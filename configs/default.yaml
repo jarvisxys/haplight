@@ -270,6 +270,16 @@ rl_baselines:
     reward_form: total_queue   # published CoLight reward is queue-based; reuses HAPLight's own validated
                                 # total_queue form rather than adding a third new form (PAPER_CHANGELOG P5-1)
 
+  com_mp:
+    # Zhu & Tan, arXiv:2610.31037 (2026); adapted, decision 0011. Shared PPO settings come
+    # from rl.ppo (equal tuning); these are the method's own, from the published config.
+    alpha_bins: [0.0, 0.25, 0.5, 0.75, 1.0]
+    hidden: 256
+    phase_slots: 8               # observation rows for phases; every intersection has <= 8
+    queue_reduction_weight: 1.0  # reward = 1.0 x (Q_prev - Q_now) - 0.1 x Q_now
+    queue_level_weight: 0.10
+    target_kl: 0.02
+
 # --- Scenarios (paper Sec. VI-C) ---------------------------------------------
 scenarios:
   s1_arterial:
@@ -347,7 +357,14 @@ sensitivity:
 
 # --- Baselines (paper Sec. VI-E) ---------------------------------------------
 baselines:
-  classical: [ft, sotl, mp, efficient_mp, advanced_mp, greedy_hap]
+  classical: [ft, sotl, mp, efficient_mp, advanced_mp, greedy_hap, cabp]
+  # CABP (Gregoire, Qian, Frazzoli, de La Fortelle & Wongpiromsarn,
+  # "Capacity-aware backpressure traffic signal control", IEEE TCNS 2015,
+  # arXiv:1309.6484v3). Values from the paper's own experiments, Sec. V-A.
+  cabp:
+    m: 2                 # Eq. (5) shape exponent
+    c_inf: 200.0         # Eq. (5) C_inf, vehicles
+    vehicle_space_m: 7.5 # capacity per lane = length / 7.5 m (5 m car + 2.5 m gap)
   learned:   [ippo, presslight, mplight, colight, advanced_mplight, marddpg]
   # Declared a priori: S3 trains only this subset (compute budget, Sec. VI-G).
   learned_s3: [ippo, mplight, advanced_mplight, haplight_rl]
