@@ -1,7 +1,7 @@
 [project]
 name = "haplight-vision"
 version = "0.1.0"
-description = "UVH-26 detector inference and sensing-kernel measurement (separate from the simulation env)"
+description = "UVH-26 detector inference, sensing-kernel measurement and ONNX deployability checks (separate from the simulation env)"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "torch==2.7.1",
@@ -14,6 +14,8 @@ dependencies = [
     "faster-coco-eval>=1.6.6",
     "packaging",
     "tensorboard",
+    "onnx",
+    "onnxruntime",
 ]
 
 [tool.uv]

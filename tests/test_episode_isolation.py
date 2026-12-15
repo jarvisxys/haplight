@@ -93,6 +93,7 @@ SCRIPTS_WITH_PER_EPISODE_POOLS = [
     "scripts/link_state_check.py",
     "scripts/g02_abar.py",
     "scripts/deadlock_pilot.py",
+    "scripts/deployability.py",
 ]
 
 
