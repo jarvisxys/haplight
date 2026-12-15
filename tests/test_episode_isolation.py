@@ -87,6 +87,7 @@ SCRIPTS_WITH_PER_EPISODE_POOLS = [
     "scripts/calibrate_estimator.py",
     "scripts/storage_occupancy.py",
     "scripts/filter_threshold.py",
+    "scripts/reward_gate.py",
     "scripts/movement_discharge.py",
 ]
 
