@@ -1,6 +1,6 @@
 """Run the released UVH-26 RT-DETRv2-X weights on the UVH-26 validation split.
 
-Stores, per image, the raw per-query class scores (sigmoid, 300 x 16, float16) and boxes
+Stores, per image, the raw per-query class scores (sigmoid, 300 x num_classes, float16) and boxes
 (300 x 4, normalised cxcywh), so every later choice (one class per query for the sensing
 kernel, the standard top-k post-processing for a COCO mAP check) is made offline from the
 same forward passes. Nothing here is tuned: preprocessing is the released usage script's
@@ -43,22 +43,29 @@ def find_images(images_root: Path, names: list[str]) -> dict[str, Path]:
     return {n: index[n] for n in names}
 
 
-def build_model(rtdetr_root: Path, weights: Path, num_classes: int):
+def build_model(rtdetr_root: Path, weights: Path, max_category_id: int):
+    """Class count is read from the checkpoint's score head (the released config's 16
+    does not match the released weights, which have 15). With remap_mscoco_category
+    false, label = category_id needs at least max_category_id + 1 outputs."""
     import torch
 
     sys.path.insert(0, str(rtdetr_root))
     from src.core import YAMLConfig  # RT-DETR (Apache-2.0), cloned outside this repository
 
+    ckpt = torch.load(weights, map_location="cpu", weights_only=True)
+    state = ckpt["ema"]["module"] if "ema" in ckpt else ckpt["model"]
+    num_classes = int(state["decoder.enc_score_head.bias"].shape[0])
+    if num_classes < max_category_id + 1:
+        raise SystemExit(f"checkpoint has {num_classes} classes; label = category_id needs "
+                         f">= {max_category_id + 1}")
     cfg = YAMLConfig(
         str(rtdetr_root / "configs/rtdetrv2/rtdetrv2_r101vd_6x_coco.yml"),
         num_classes=num_classes,
         remap_mscoco_category=False,
         PResNet={"pretrained": False},
     )
-    ckpt = torch.load(weights, map_location="cpu", weights_only=True)
-    state = ckpt["ema"]["module"] if "ema" in ckpt else ckpt["model"]
     cfg.model.load_state_dict(state, strict=True)  # fails loudly on any architecture mismatch
-    return cfg.model.deploy()
+    return cfg.model.deploy(), num_classes
 
 
 def main() -> None:
@@ -68,7 +75,6 @@ def main() -> None:
     ap.add_argument("--ann", type=Path, required=True, help="UVH-26-MV-Val.json")
     ap.add_argument("--images", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
-    ap.add_argument("--num-classes", type=int, default=16, help="released config value")
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--limit", type=int, default=0, help="first N images only (smoke test)")
     args = ap.parse_args()
@@ -84,10 +90,12 @@ def main() -> None:
     paths = find_images(args.images, names)
 
     args.out.mkdir(parents=True, exist_ok=False)  # never overwrite a run
-    model = build_model(args.rtdetr_root, args.weights, args.num_classes).to(args.device).eval()
+    max_cat = max(c["id"] for c in ann["categories"])
+    model, num_classes = build_model(args.rtdetr_root, args.weights, max_cat)
+    model = model.to(args.device).eval()
     tf = T.Compose([T.Resize((640, 640)), T.ToTensor()])
 
-    scores_all = np.zeros((len(names), 300, args.num_classes), dtype=np.float16)
+    scores_all = np.zeros((len(names), 300, num_classes), dtype=np.float16)
     boxes_all = np.zeros((len(names), 300, 4), dtype=np.float32)
     sizes = np.zeros((len(names), 2), dtype=np.int32)
     t0 = time.time()
@@ -109,7 +117,7 @@ def main() -> None:
         "detector": "RT-DETRv2-X (PResNet-101vd), UVH-26 MV weights v1.0",
         "weights": str(args.weights), "weights_sha256": sha256(args.weights),
         "rtdetr_commit": commit, "ann": str(args.ann), "n_images": len(names),
-        "num_classes": args.num_classes, "label_is_category_id": True,
+        "num_classes": num_classes, "label_is_category_id": True,
         "preprocess": "Resize(640,640) + ToTensor, as the released usage script",
         "torch": torch.__version__, "device": args.device,
         "gpu": torch.cuda.get_device_name(0) if args.device.startswith("cuda") else None,

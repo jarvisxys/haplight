@@ -102,3 +102,17 @@ split; keep the single scalar η by interpolating between identity and the empir
    validation split, the measured kernel is slightly optimistic (a selection effect, not
    training on these images). The paper's own test set is not public, so the validation
    split is the only option.
+
+## Amendment (2026-12-16, 03:20 IST, before any detector output was seen)
+
+Implementation only; the method above is unchanged.
+
+1. The released RT-DETR config says `num_classes: 16`, but the released weights have
+   15-way score heads, so the strict load failed on the first smoke test before any
+   forward pass. `uvh26_infer_rtdetr.py` now reads the class count from the checkpoint and
+   refuses to run unless it is at least the largest category id + 1 (15). With
+   `remap_mscoco_category: false` the output index is the category id, as stated above;
+   index 0 is unused. The COCO pipeline check (step 7) tests this mapping.
+2. YOLOv11-X is read from the Ultralytics CLI's `save_txt`/`save_conf` label files
+   (`--yolo-txt`), not JSON; the CLI runs in a `uv run --with ultralytics` overlay of the
+   vision environment, so no AGPL code is imported by this repository.
