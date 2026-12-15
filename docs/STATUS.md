@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-15 (night: 0012 protected phasing; 0013 stage 1 applied; E0c stage 2 running; G02 wiring)
+Last updated: 2026-12-15 (night: 0013 complete; E2r and G01r running; G02 wiring and evaluation done)
 
 ## Where things stand
 - v3 plan approved: `docs/plan/HAPLight_v3_Research_Plan.pdf`.
@@ -262,20 +262,31 @@ Last updated: 2026-12-15 (night: 0012 protected phasing; 0013 stage 1 applied; E
 - **E5 stopped** (9/42 jobs done; partial data `D:\haplight-data\runs\server\E05`).
   **E2 finished on all-G nets** (primary "supported" at eta 0, effect only at dispersion 1;
   superseded). The server setup is kept (re-runs pending); cleanup after the last re-run.
-- **E0c** (tag `prereg-E00c`, `experiments/E00_revalidation/prereg_E0c.md`): stage 1 done and
-  applied (decision 0013: capacity S1 2988.32 / S2 5736.72 veh/h, scale_nominal 0.7840 / 1.1288,
-  nets rebuilt, commit e0e241c). **Stage 2 running** on the server (session `haplight_e0c2`,
-  rev e0e241c, jobs e0c_a/b/s/d01, outputs `runs/e0c/`). When done: pull e0c, finish 0013
-  (install a_bar files for S1/S2/S3, B, kappa, D01; compare new vs installed a_bar_m and say
-  whether B/kappa need re-measuring), commit, push_code; then tag `prereg-E05C-r2` and launch
-  E5 re-run (`experiments/E05_cas_grid/jobs.tsv`, job names e05r_*, outputs `runs/E05r`), then
-  G01 and E2 re-runs.
+- **E0c done, decision 0013 applied** (tag `prereg-E00c`): capacity S1 2988.32 / S2 5736.72
+  veh/h, scale_nominal 0.7840 / 1.1288, nets rebuilt; a_bar files installed for S1/S2/S3;
+  kappa 0.947 -> 1.0 (R5 in band); B and D01 unchanged (C grid stays). Storage barrier is
+  inert at these demands (0 % activation for MP/GreedyHAP). **Two open items for the author
+  in 0013**: FixedTime "gridlock" on S1 is an insertion backlog at one side street, not a
+  deadlock; FixedTime is designed on the hourly mean demand (recommend peak-period design for
+  E1).
+- **Running on the server:** E2 re-run (session `e02r`, tag `prereg-E02-r2`, output
+  `runs/E02r`, from `repo` rev 51d7beb) and G01 re-run (session `g01r`, tag `prereg-G01-r2`,
+  output `runs/G01r`, from snapshot `code/f6f75cd`). Session and job share a name for these
+  two, so their logs interleave; judge by the output dirs. Next: when G01r ends, apply its rule;
+  if total_queue stands, tag `prereg-E05C-r2`, `push_code.sh --snapshot`, launch E5r
+  (`experiments/E05_cas_grid/jobs.tsv`, 9 parallel) with `CODE=<rev> run.sh e05r ...`.
+- Server code: `push_code.sh --snapshot` puts HEAD in `code/<rev>` (never overwritten); start
+  runs with `CODE=<rev> run.sh`. Plain `push_code.sh` refuses while sessions run.
 - RESCO fidelity gate G02: draft only (`experiments/G02_fidelity_gate/prereg_DRAFT.md`). RESCO
   data on D: (CC BY-NC-SA, not in repo). The MP gap on RESCO grid4x4 (100 s vs RESCO's ~35 s) is
   decomposed in the draft: ~53 s is timing (g_min 10 + 5 s clearance), ~4 s RESCO's pressure
   definition; ~7 s remains. Draft proposes RESCO timing (g_min 0, no all-red, env flag
-  `yellow_changed_links_only`) for the gate only. Still to do: G02 config profile, runner
-  (route-file rotation), tag.
+  `yellow_changed_links_only`) for the gate only. Done: overlays (`resco_<map>.yaml`,
+  `resco_eval.yaml`), `env_profile` config key, `--override/--net-dir` in all trainers,
+  `scripts/g02_abar.py` (a_bar files in the RESCO run dirs on D:), `evaluate_policy
+  --tripinfo-delay`, PressLight/IPPO evaluation. Still to do: settle the draft's open items
+  (gridlocked files in the ratio; anchors' description), copy RESCO data to the server
+  (`HAPLIGHT_DATA`), job list with the iteration budget from E5, tag.
 
 ## Next steps (plan Sec. 15)
 1. ~~Fix the stale first observation after `reset()` under libsumo~~ (done 2026-11-04).
