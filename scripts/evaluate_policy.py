@@ -373,7 +373,7 @@ def main() -> int:
           f"maxtasksperchild=1 (fresh process per episode -- P4c-14/P4c-15)\n")
     ctx = mp.get_context("spawn")
     with ctx.Pool(processes=n_workers, maxtasksperchild=1) as pool:
-        raw_results = pool.starmap(run_episode, jobs)
+        raw_results = pool.starmap(run_episode, jobs, chunksize=1)
 
     # results[eta][controller][metric] -> list over seeds, in --seeds order
     all_keys = METRIC_KEYS + [GRIDLOCK_KEY]

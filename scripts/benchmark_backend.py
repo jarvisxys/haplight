@@ -168,7 +168,7 @@ def main() -> int:
     t0 = time.perf_counter()
     ctx = mp.get_context("spawn")
     with ctx.Pool(processes=args.workers, maxtasksperchild=1) as pool:
-        rows = pool.starmap(run_episode, jobs)
+        rows = pool.starmap(run_episode, jobs, chunksize=1)
     total = time.perf_counter() - t0
 
     df = pd.DataFrame(rows)

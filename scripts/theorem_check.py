@@ -73,7 +73,7 @@ def main() -> int:
     print(f"{len(jobs)} runs, {args.workers} workers -> {out}", flush=True)
     t0 = time.time()
     with mp.get_context("spawn").Pool(processes=args.workers) as pool:  # no SUMO: no per-episode process needed
-        rows = pool.starmap(run_one, jobs)
+        rows = pool.starmap(run_one, jobs, chunksize=1)
     df = pd.DataFrame(rows)
     df.to_csv(out / "grid.csv", index=False)
 

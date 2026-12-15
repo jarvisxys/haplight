@@ -128,6 +128,15 @@ def test_fresh_process_per_episode_dispatch():
                 f"a later episode's outcome even with an explicit, different "
                 f"seed on it. Add maxtasksperchild=1 to this Pool(...) call."
             )
+        # Decision 0008: maxtasksperchild counts TASKS, and Pool.map/starmap
+        # batch len(jobs)/(4*workers) jobs into one task, so without
+        # chunksize=1 a worker still runs several episodes.
+        for m in re.finditer(r"\.(starmap|map|imap|imap_unordered)\(([^\n]*)", source):
+            assert "chunksize=1" in m.group(2), (
+                f"{rel_path}: pool.{m.group(1)}({m.group(2)} without chunksize=1 runs "
+                f"several episodes per worker process despite maxtasksperchild=1 "
+                f"(decision 0008)."
+            )
 
 
 NET_DIR = Path(__file__).resolve().parents[1] / "nets" / "arterial5"

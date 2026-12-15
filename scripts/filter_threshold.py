@@ -51,7 +51,7 @@ def main() -> int:
     ctx = mp.get_context("spawn")
     n_workers = max(1, min(args.workers, len(jobs)))
     with ctx.Pool(processes=n_workers, maxtasksperchild=1) as pool:
-        rows = pool.starmap(job, jobs)
+        rows = pool.starmap(job, jobs, chunksize=1)
     summary = {}
     for sc in args.scenarios:
         b = np.array([r["B"] for r in rows if r["scenario"] == sc])

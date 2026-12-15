@@ -157,7 +157,7 @@ def main() -> int:
     ctx = mp.get_context("spawn")
     n_workers = max(1, min(args.workers, len(jobs)))
     with ctx.Pool(processes=n_workers, maxtasksperchild=1) as pool:
-        rows = pool.starmap(episode_job, jobs)
+        rows = pool.starmap(episode_job, jobs, chunksize=1)
 
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)

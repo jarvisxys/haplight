@@ -164,7 +164,7 @@ def main() -> int:
     # (process startup cost per trial instead of per worker) but the
     # correctness fix is more important than the speed loss.
     with ctx.Pool(processes=n_workers, maxtasksperchild=1) as pool:
-        results = pool.starmap(run_one, jobs)
+        results = pool.starmap(run_one, jobs, chunksize=1)
 
     for r in results:
         r["deadlock"] = is_deadlock(r["final_pending"])

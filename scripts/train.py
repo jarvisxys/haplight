@@ -363,7 +363,7 @@ def compute_greedy_reference(
     cap = max_workers if max_workers is not None else max(1, (os.cpu_count() or 2) - 1)
     n_workers = min(len(jobs), cap)
     with ctx.Pool(processes=n_workers, maxtasksperchild=1) as pool:
-        returns = pool.starmap(_greedy_reference_episode, jobs)
+        returns = pool.starmap(_greedy_reference_episode, jobs, chunksize=1)
     return float(np.mean(returns))
 
 
@@ -398,7 +398,7 @@ def compute_random_policy_filter_control(
     cap = max_workers if max_workers is not None else max(1, (os.cpu_count() or 2) - 1)
     n_workers = min(len(jobs), cap)
     with ctx.Pool(processes=n_workers, maxtasksperchild=1) as pool:
-        results = pool.starmap(run_episode_worker, jobs)
+        results = pool.starmap(run_episode_worker, jobs, chunksize=1)
     returns = [r["episode_return"] for r in results]
     return float(np.mean(returns))
 

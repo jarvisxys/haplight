@@ -129,7 +129,7 @@ def main() -> int:
     ctx = mp.get_context("spawn")
     n_workers = min(args.workers, len(jobs))
     with ctx.Pool(processes=n_workers, maxtasksperchild=1) as pool:
-        results = pool.starmap(run_episode, jobs)
+        results = pool.starmap(run_episode, jobs, chunksize=1)
     df = pd.DataFrame([r for rows in results for r in rows])
     df.to_parquet(out / "windows.parquet", index=False)
     summary = (df.groupby(["scenario", "n_lanes", "mu_model"])

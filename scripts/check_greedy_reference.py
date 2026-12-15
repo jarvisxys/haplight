@@ -89,7 +89,7 @@ def main() -> int:
     ctx = mp.get_context("spawn")
     n_workers = min(len(jobs), max(1, (os.cpu_count() or 2) - 1))
     with ctx.Pool(processes=n_workers, maxtasksperchild=1) as pool:
-        flat_returns = pool.starmap(_episode_return, jobs)
+        flat_returns = pool.starmap(_episode_return, jobs, chunksize=1)
     eta0_vals = flat_returns[0::2]
     etaU_vals = flat_returns[1::2]
     for ep, (eta_u, r_eta0, r_etaU) in enumerate(zip(etas_drawn, eta0_vals, etaU_vals)):
