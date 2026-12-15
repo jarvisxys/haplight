@@ -175,13 +175,15 @@ class HAPLightEnv:
         # workers and evaluation alike (fidelity gate G02):
         #   preserve_link_states / yellow_changed_links_only: True turns on;
         #   sublane_simulation: False turns off;
+        #   vtype_class {vtype id: fleet class}: names for a benchmark's own
+        #   vehicle types (RESCO arterial4x4's single 'type1' is a car);
         #   routes {dir, pattern, first, count}: when no route_file is
         #   given, the episode's route file is pattern.format(k=first +
         #   seed % count) under dir; dir is relative to $HAPLIGHT_DATA
         #   (default D:/haplight-data) unless absolute.
         profile = cfg.get("env_profile") or {}
         unknown = set(profile) - {"preserve_link_states", "yellow_changed_links_only",
-                                  "sublane_simulation", "routes"}
+                                  "sublane_simulation", "routes", "vtype_class"}
         if unknown:
             raise KeyError(f"unknown env_profile keys: {sorted(unknown)}")
         if profile.get("preserve_link_states"):
@@ -190,6 +192,7 @@ class HAPLightEnv:
             self.yellow_changed_links_only = True
         if profile.get("sublane_simulation") is False:
             self.sublane_simulation = False
+        self._vtype_profile_class: Dict[str, str] = dict(profile.get("vtype_class") or {})
         if profile.get("routes") and self.route_file is None:
             r = profile["routes"]
             k = int(r["first"]) + int(seed) % int(r["count"])
@@ -791,7 +794,7 @@ class HAPLightEnv:
         cached = self._vtype_class_cache.get(vtype_id)
         if cached is not None:
             return cached
-        cls = vtype_id
+        cls = self._vtype_profile_class.get(vtype_id, vtype_id)
         for name in self.fleet.names:
             if vtype_id == name or vtype_id.startswith(name + "_od"):
                 cls = name

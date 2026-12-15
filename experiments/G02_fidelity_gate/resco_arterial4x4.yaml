@@ -12,3 +12,4 @@ env_profile:
   yellow_changed_links_only: true
   sublane_simulation: false
   routes: {dir: datasets/resco/arterial4x4, pattern: "arterial4x4_{k}.rou.xml", first: 1, count: 1300}
+  vtype_class: {type1: car}

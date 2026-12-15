@@ -91,6 +91,7 @@ SCRIPTS_WITH_PER_EPISODE_POOLS = [
     "scripts/h1_dose_response.py",
     "scripts/movement_discharge.py",
     "scripts/link_state_check.py",
+    "scripts/g02_abar.py",
 ]
 
 

@@ -121,3 +121,16 @@ weights, halting count), so the anchor is the same controller the study uses. Th
 own experiments keep the study timing. This tests the ports under the benchmark's own
 signal rules. With these settings our MP gives about 46 s (11 s above the published ≈ 35 s;
 RESCO's own pressure definition would give about 42.5 s).
+
+### Wiring (2026-12-15)
+
+- Overlays `resco_grid4x4.yaml`, `resco_arterial4x4.yaml` (RESCO signal rules, env profile)
+  and `resco_eval.yaml` (held-out files 1301-1320 for evaluation seeds 0-19). Trainers and
+  `evaluate_policy.py` take `--override` and `--net-dir`.
+- Per-movement ā (`scripts/g02_abar.py`, seeds 0-2): every movement equals the car's ā
+  (11.44) on both maps, as expected with one vehicle type. Files are in the RESCO run
+  directories (data, not the repository).
+- With the overlay, our MP on arterial4x4 file 1301 gives 377.4 s delay (1,774 trips),
+  against RESCO's published ≈ 820 s. RESCO adds a 2 s all-red after phases with permissive
+  turns (arterial4x4 has them; grid4x4 does not); the overlay does not. The gate uses ratios
+  to our MP, so this does not block it, but it is reported.
