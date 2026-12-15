@@ -101,3 +101,23 @@ def test_spillback_stats_zero_or_missing_storage_is_skipped_not_divzero():
     r = metrics.spillback_stats(history, storage, decision_interval_s=5.0)
     assert r["frac_steps_any_over_threshold"] == 0.0
     assert r["spillback_events"] == 0
+
+
+def test_compute_per_class_awt():
+    import numpy as np
+    import yaml
+    from src import metrics as M
+    from src.hap import Fleet
+
+    cfg = yaml.safe_load((Path(__file__).resolve().parents[1] / "configs" / "default.yaml").read_text(encoding="utf-8"))
+    fleet = Fleet.from_config(cfg)
+    trips = [
+        {"travel_time": 100, "waiting": 10, "timeloss": 20, "vclass": "twowheeler"},
+        {"travel_time": 100, "waiting": 30, "timeloss": 20, "vclass": "twowheeler"},
+        {"travel_time": 100, "waiting": 50, "timeloss": 20, "vclass": "bus"},
+    ]
+    m = M.compute(trips, [{"a": 1.0}], fleet, cfg, gmax_activation_rate=0.0)
+    assert m["awt_twowheeler"] == 20 and m["n_trips_twowheeler"] == 2
+    assert m["awt_bus"] == 50 and m["n_trips_bus"] == 1
+    assert m["n_trips_car"] == 0 and np.isnan(m["awt_car"])
+    assert m["awt"] == 30

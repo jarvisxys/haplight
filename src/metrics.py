@@ -82,7 +82,17 @@ def compute(
         cls: _gini([t["waiting"] for t in trips if t["vclass"] == cls]) for cls in fleet.names
     }
 
+    # Per-class mean waiting time and trip counts (E7 fairness; plan "per-class AWT").
+    awt_by_class = {}
+    n_by_class = {}
+    for cls in fleet.names:
+        w = [t["waiting"] for t in trips if t["vclass"] == cls]
+        awt_by_class[f"awt_{cls}"] = float(np.mean(w)) if w else float("nan")
+        n_by_class[f"n_trips_{cls}"] = len(w)
+
     return {
+        **awt_by_class,
+        **n_by_class,
         "att": att,
         "awt": awt,
         "aql": aql,
