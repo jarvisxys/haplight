@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-15 (night: 0013 complete; E2r and G01r running; G02 wiring and evaluation done)
+Last updated: 2026-12-15 (night: 0014 author decision; 0015 G01r/E2r outcomes; E5 re-run running)
 
 ## Where things stand
 - v3 plan approved: `docs/plan/HAPLight_v3_Research_Plan.pdf`.
@@ -269,12 +269,17 @@ Last updated: 2026-12-15 (night: 0013 complete; E2r and G01r running; G02 wiring
   in 0013**: FixedTime "gridlock" on S1 is an insertion backlog at one side street, not a
   deadlock; FixedTime is designed on the hourly mean demand (recommend peak-period design for
   E1).
-- **Running on the server:** E2 re-run (session `e02r`, tag `prereg-E02-r2`, output
-  `runs/E02r`, from `repo` rev 51d7beb) and G01 re-run (session `g01r`, tag `prereg-G01-r2`,
-  output `runs/G01r`, from snapshot `code/f6f75cd`). Session and job share a name for these
-  two, so their logs interleave; judge by the output dirs. Next: when G01r ends, apply its rule;
-  if total_queue stands, tag `prereg-E05C-r2`, `push_code.sh --snapshot`, launch E5r
-  (`experiments/E05_cas_grid/jobs.tsv`, 9 parallel) with `CODE=<rev> run.sh e05r ...`.
+- **Decision 0014 (author):** FixedTime = Webster on peak-period flows (`FixedTime-mean` as a
+  secondary column); deadlock (no trip completed in the last 300 s with vehicles inside)
+  reported apart from unserved demand. Nets rebuilt (movement_demand.json has vph_peak).
+- **Decision 0015:** G01 re-run keeps `total_queue` (min rho 0.983); E2 re-run: H1 **not
+  supported** on the protected nets (no dispersion trend; HAP ATT 1-4 % worse than MP, PWD
+  2-5.5 % better; 39-50 % lower AQL than FixedTime). Reported as a boundary (prereg).
+- **E5 re-run running** on the server since about 22:50 IST: session `e05r`, tag
+  `prereg-E05C-r2`, snapshot `code/1db5a6a`, 9 parallel, 42 jobs, outputs `runs/E05r`
+  (expected about 30 h). When done: pull E05r, `experiments/E05_cas_grid/analysis.py
+  D:/haplight-data/runs/server/E05r`, decision record with the E1 operating point (report
+  deadlock/unserved beside the gridlock count, decision 0014).
 - Server code: `push_code.sh --snapshot` puts HEAD in `code/<rev>` (never overwritten); start
   runs with `CODE=<rev> run.sh`. Plain `push_code.sh` refuses while sessions run.
 - RESCO fidelity gate G02: draft only (`experiments/G02_fidelity_gate/prereg_DRAFT.md`). RESCO
