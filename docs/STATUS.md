@@ -314,7 +314,7 @@ Last updated: 2026-12-15 (night: 0014 author decision; 0015 G01r/E2r outcomes; E
   `tests/test_g02_analysis.py`.
 - **UVH-26 (E3):** CC BY 4.0 dataset, Apache/AGPL weights, no published confusion matrices, so
   the kernel is measured here. Method + class mapping fixed before data:
-  `experiments/E03_robustness/uvh26_kernel_DRAFT.md`. Downloading the validation split (5,297
+  `experiments/E03_robustness/uvh26_kernel.md`. Downloading the validation split (5,297
   images, 16.6 GiB) and RT-DETRv2-X / YOLOv11-X weights to `D:\haplight-data\datasets\uvh26`
   (outside the repo). Next: separate GPU uv env + RT-DETR code (Apache) outside the repo, load
   weights with `weights_only=True`.
