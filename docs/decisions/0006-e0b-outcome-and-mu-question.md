@@ -1,4 +1,4 @@
-# 0006 — E0b outcome, fixed-time Webster fix, and the open μ question
+# 0006 — E0b outcome, fixed-time Webster fix, and the μ decision (applied)
 
 Date: 2026-12-15. Pre-registration `experiments/E00_revalidation/prereg_E0b.md` (tag
 `prereg-E00b`), analysis `experiments/E00_revalidation/analysis.py`. Data:
@@ -16,7 +16,7 @@ Date: 2026-12-15. Pre-registration `experiments/E00_revalidation/prereg_E0b.md` 
 | R5 | max true visible occupancy at v/c 1.05 | — | 1.154, just outside [0.85, 1.15] | κ = P99.9 = 0.947 |
 | D01 | median positive P* (greedy, η 0 / 0.6) | 24.6 / 14.5 (old μ) | S1 19.0 / 20.9, S2 11.3 / 11.4 | E5 grid unchanged |
 
-**Nothing above is applied yet.** Each of these depends on μ: capacity, ā_m counts and
+**Applied after the author's μ decision (end of this record).** Each of these depends on μ: capacity, ā_m counts and
 occupancy were all measured under GreedyHAP with the 0.2533 μ. They are applied after the μ
 question below is settled.
 
@@ -52,3 +52,21 @@ Same seeds (6000–6004), median ATT in s at v/c 0.85 (gridlocks of 5 in bracket
   the v2 μ they are level. S2 is essentially unaffected.
 
 E5 and E1 wait for this decision, because μ sets the pressure scale and GreedyHAP's behaviour.
+
+## Author decision and application (2026-12-15)
+
+The author chose to **keep the calibrated μ** (0.2533 per metre, full lane sets). That
+fixed-time beats greedy HAP on S1 is reported as a result; the claims rest on S2, robustness,
+safety and the certificate (decision 0004). `shared_lanes` stays `full`. Applied:
+
+- `demand.capacity_veh_per_h.s1_arterial` 4044.2667, `scale_nominal.s1_arterial` 1.0610,
+  `scale_surge.s1_arterial` 1.3106. `nets/arterial5` rebuilt with `build_nets.py`: same
+  topology, new routes and movement demand.
+- `nets/{arterial5,grid4x4}/a_bar_per_movement.json`: the E0b 5-seed means.
+- `hap.storage_packing: 0.947`, so `env.storage_visible` = storage × visible share × κ.
+- Filter B: the filter ablation (E5) calibrates B as the mean over seeds 0–4, not seed 0
+  alone. It is implemented when that ablation runs.
+- Full laptop suite after these changes: 128 passed, 1 skipped.
+
+E5 runs on this configuration. No result before it (P01, D01, E0, E0b) is compared with
+E5 or later results.

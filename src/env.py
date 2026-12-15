@@ -433,7 +433,8 @@ class HAPLightEnv:
                     a_bar=self._a_bar_per_movement.get(mv, self.fleet.a_bar),
                 )
                 visible = min(1.0, self.catchment_len / edge_length) if edge_length > 0 else 1.0
-                self.storage_visible[i][mv] = self.storage[i][mv] * visible
+                packing = float(self.cfg["hap"].get("storage_packing", 1.0))  # kappa, E0 rule R5
+                self.storage_visible[i][mv] = self.storage[i][mv] * visible * packing
 
         # catchment edges: union of every movement's in-edge and out-edge,
         # network-wide (out-edges double as the "downstream aggregate" for

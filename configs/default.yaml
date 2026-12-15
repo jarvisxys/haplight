@@ -116,6 +116,7 @@ hap:
   # edge = env.storage (whole edge, v2); visible = the part inside catchment_length_m, the
   # scale x_hat can reach. E0 rule R5 decides; changed only through decision record 0005.
   storage_reference: visible   # decision 0005 (E0 rule R5)
+  storage_packing: 0.947        # kappa: visible storage x kappa (E0b rule R5, decision 0006)
 
 # --- Fixed-time baseline (Webster on true demand) -----------------------------
 fixed_time:
@@ -301,9 +302,9 @@ demand:
   # Filled by scripts/calibrate_demand.py (capacity sweep under GreedyHAP).
   # null until calibration has run; scripts/build_nets.py falls back to a
   # demand_scale of 1.0 with a printed note if so.
-  scale_nominal: {s1_arterial: 1.1758, s2_grid: 1.2875}       # v/c ~ 0.85
-  scale_surge: {s1_arterial: 1.4524, s2_grid: 1.5904}          # v/c ~ 1.05 (surge test)
-  capacity_veh_per_h: {s1_arterial: 4481.7778, s2_grid: 6543.3333}   # measured throughput plateau
+  scale_nominal: {s1_arterial: 1.0610, s2_grid: 1.2875}       # v/c ~ 0.85
+  scale_surge: {s1_arterial: 1.3106, s2_grid: 1.5904}          # v/c ~ 1.05 (surge test)
+  capacity_veh_per_h: {s1_arterial: 4044.2667, s2_grid: 6543.3333}   # measured throughput plateau
 
 # --- Evaluation protocol (paper Table IV, Table VII) -------------------------
 evaluation:
