@@ -10,6 +10,11 @@ robustness curves are indexed by one interpretable number:
     4. Catchment bias      b_m ~ U[1 - 0.1 eta, 1 + 0.1 eta], PER MOVEMENT,
                            PER EPISODE
 
+`sensing.kernel: empirical` (opt-in, E3 real-calibrated condition) replaces mechanisms 1
+and 2 with a measured detector: C(eta) = (1 - eta) I + eta K_emp and per-class dropout
+q_c(eta) = eta q_c, with K_emp and q_c from `sensing.empirical` (UVH-26 measurement,
+experiments/E03_robustness/uvh26_kernel.md). Mechanisms 3 and 4 are unchanged.
+
 CRITICAL (paper Remark 3 / Prop. 1):
     Mechanism 4 is the one that actually costs capacity. A *uniform*
     multiplicative error leaves the greedy argmax unchanged and is provably
@@ -74,7 +79,25 @@ class SensingModel:
         self.movement_ids = list(movement_ids)
         self.rng = rng if rng is not None else np.random.default_rng()
 
-        self._U = build_confusion_kernel(self.size_order)
+        self.kernel = s.get("kernel", "synthetic")
+        n = len(self.size_order)
+        if self.kernel == "synthetic":
+            self._U = build_confusion_kernel(self.size_order)
+            self._q_class = np.full(n, self.q_max)
+        elif self.kernel == "empirical":
+            emp = s["empirical"]
+            K = np.asarray(emp["K"], dtype=float)
+            q = np.asarray(emp["q"], dtype=float)
+            if K.shape != (n, n) or q.shape != (n,):
+                raise ValueError(f"empirical kernel must be {n}x{n} with {n} miss rates")
+            if (K < 0).any() or not np.allclose(K.sum(1), 1.0, atol=1e-6):
+                raise ValueError("empirical K must be non-negative and row-stochastic")
+            if ((q < 0) | (q >= 1)).any():
+                raise ValueError("empirical miss rates must be in [0, 1)")
+            self._U = K / K.sum(1, keepdims=True)
+            self._q_class = q
+        else:
+            raise ValueError(f"sensing.kernel must be synthetic or empirical, got {self.kernel!r}")
         self._C = self._confusion_matrix()
         self._bias: Dict[str, float] = {}
         self.reset_episode()
@@ -83,12 +106,18 @@ class SensingModel:
 
     def _confusion_matrix(self) -> np.ndarray:
         n = len(self.size_order)
-        mix = self.theta_max * self.eta
+        mix = self.theta_max * self.eta if self.kernel == "synthetic" else self.eta
         return (1.0 - mix) * np.eye(n) + mix * self._U
 
     @property
     def dropout_prob(self) -> float:
-        return self.q_max * self.eta
+        """Mean per-class dropout probability (the scalar q(eta) under the synthetic kernel)."""
+        return float(self.dropout_probs.mean())
+
+    @property
+    def dropout_probs(self) -> np.ndarray:
+        """Per-class dropout probabilities in size_order."""
+        return self._q_class * self.eta
 
     @property
     def area_sigma(self) -> float:
@@ -125,11 +154,11 @@ class SensingModel:
         n = np.array([counts.get(v, 0.0) for v in self.size_order], dtype=float)
 
         # 1. detection dropout (binomial thinning)
-        q = self.dropout_prob
-        if q > 0.0:
+        q = self.dropout_probs
+        if (q > 0.0).any():
             n = np.array(
-                [self.rng.binomial(int(round(k)), 1.0 - q) if k > 0 else 0.0
-                 for k in n],
+                [self.rng.binomial(int(round(k)), 1.0 - q[i]) if k > 0 else 0.0
+                 for i, k in enumerate(n)],
                 dtype=float,
             )
 
@@ -166,6 +195,6 @@ class SensingModel:
 
     def __repr__(self) -> str:
         return (
-            f"SensingModel(eta={self.eta:.2f}, q={self.dropout_prob:.3f}, "
+            f"SensingModel(kernel={self.kernel}, eta={self.eta:.2f}, q={self.dropout_prob:.3f}, "
             f"sigma={self.area_sigma:.3f}, bias_max={self.bias_max*self.eta:.3f})"
         )
