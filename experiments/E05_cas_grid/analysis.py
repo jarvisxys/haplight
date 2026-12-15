@@ -59,7 +59,19 @@ def cell(evals: list[dict], eta: str) -> dict:
         "gridlock_gh": int(get("GreedyHAP", "gridlock").sum()),
         "gridlock_ft": int(get("FixedTime", "gridlock").sum()),
         "rl_median_aql": float(np.median(get("HAPLight-RL", "aql"))),
+        "ft_median_aql": float(np.median(get("FixedTime", "aql"))),
+        "gh_median_aql": float(np.median(get("GreedyHAP", "aql"))),
+        # Reported only, not used by the rule (prereg amendment, decision 0014).
+        **{f"{k}_{tag}": _count(evals, eta, c, k) for k in ("deadlock", "unserved_demand")
+           for tag, c in (("rl", "HAPLight-RL"), ("gh", "GreedyHAP"), ("ft", "FixedTime"))},
     }
+
+
+def _count(evals: list[dict], eta: str, ctrl: str, key: str) -> int | None:
+    """Episodes flagged `key` (decision-0014 end state); None for runs made before it existed."""
+    if any(key not in e["raw"][eta][ctrl] for e in evals):
+        return None
+    return int(sum(np.sum(e["raw"][eta][ctrl][key]) for e in evals))
 
 
 def main(root: Path) -> int:
@@ -100,6 +112,11 @@ def main(root: Path) -> int:
                        f"({c['gridlock_ft']},{c['gridlock_gh']})" for c in a["cells"].values())
         print(f"{arm:>8} {a['score']:+7.2f} {a['eligible']!s:>5} {row}")
     print("(cells: dFT/dGH seconds, g RL gridlocks (FT, GH) of 60)")
+    print("deadlock / unserved RL (FT, GH) per cell, reported only (decision 0014):")
+    for arm, a in arms.items():
+        print(f"{arm:>8} " + " ".join(f"d{c['deadlock_rl']}({c['deadlock_ft']},{c['deadlock_gh']}) "
+                                      f"u{c['unserved_demand_rl']}({c['unserved_demand_ft']},{c['unserved_demand_gh']})"
+                                      for c in a["cells"].values()))
     print(json.dumps(report["operating_point"], indent=2))
     return 0
 
