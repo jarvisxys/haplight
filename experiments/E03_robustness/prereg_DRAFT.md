@@ -14,13 +14,19 @@ UVH-26 real-calibrated condition (a sensing kernel it never saw in training).
 ## Design
 
 - **Scenarios:** S2 (grid4x4) and S3 (omr4). Cut order if over budget: S2 only (plan).
-- **Sensing conditions:** two kernels × η ∈ `sensing.eval_eta_grid` {0, 0.2, 0.4, 0.6, 0.8, 1.0}.
+- **Sensing conditions:** three kernels × η ∈ `sensing.eval_eta_grid` {0, 0.2, 0.4, 0.6, 0.8, 1.0}.
   - *synthetic*: the default model (misclassification θmax·η, dropout q_max·η, area noise,
     per-movement catchment bias).
   - *real-calibrated*: `sensing.kernel: empirical`, C(η) = (1 − η)I + η·K_emp,
     q_c(η) = η·q_c, measured on UVH-26 (`uvh26_kernel.md`, decision record with the values);
     area noise and bias keep the synthetic schedule, so the two curves differ only in (C, q).
-  - η = 0 is the same condition under both kernels and is run once: 11 conditions.
+    Detector: RT-DETRv2-X (decision 0017).
+  - *real-calibrated, second detector* (secondary arm, decision 0019):
+    `sensing.kernel: empirical_yolov11x`, the same construction with YOLOv11-X's measured
+    kernel. Its misclassification is close to RT-DETR's, its miss rate is 20–36 % against
+    4–7 %, so the two measured arms bracket the synthetic grid (η about 0.1–0.2 and 0.6–1.0).
+    The confidence threshold 0.5 is part of both conditions.
+  - η = 0 is the same condition under every kernel and is run once: 16 conditions.
 - **Methods:** HAPLight-RL (CAS, E1 checkpoints at E1's operating point, every training
   seed); GreedyHAP; GreedyHAP-SA; MaxPressure; CABP; FixedTime (Webster on peak flows,
   senses nothing, so its curve is flat by construction and serves as the reference line);
@@ -47,11 +53,13 @@ UVH-26 real-calibrated condition (a sensing kernel it never saw in training).
    (GreedyHAP-SA reported, outside the family). One-sided: H3 holds against c if the upper
    bound of the 95 % hierarchical bootstrap CI of Δ (training seeds, then test seeds within;
    `evaluation.bootstrap_resamples`) is below 0. Holm across the three comparators within each
-   (scenario, kernel) family.
+   (scenario, kernel) family. The synthetic and RT-DETR families are primary; the YOLO
+   family is secondary (reported with the same test, not part of the H3 verdict).
 3. **Out of distribution.** Secondary: the same comparison restricted to r(1.0), and the
    slope on {0.6, 0.8, 1.0} only.
-4. **Real-calibrated vs synthetic.** Descriptive: each method's curve under both kernels on
-   one plot; the difference of slopes between kernels with its CI. No hypothesis test.
+4. **Real-calibrated vs synthetic.** Descriptive: each method's curve under all three
+   kernels on one plot; the difference of slopes between kernels with its CI. No hypothesis
+   test. The small-box tercile kernels (0017) are a report-only sensitivity.
 5. **Absolute level.** A slower degradation from a worse starting point is not a win on its
    own: E3 reports ATT(η) in absolute terms beside r(η), and the text states both.
 
@@ -65,8 +73,8 @@ slope.
 
 ## Compute
 
-S2 + S3 × 11 conditions × 20 seeds × (5 classical + RL × 3–5 training seeds + passed learned
-baselines) ≈ 3,500–5,000 episodes; server.
+S2 + S3 × 16 conditions × 20 seeds × (5 classical + RL × 3–5 training seeds + passed learned
+baselines) ≈ 5,100–7,300 episodes; server.
 
 ## Open items
 
@@ -75,19 +83,5 @@ baselines) ≈ 3,500–5,000 episodes; server.
 3. Training seeds 5 vs 3 (follows E1).
 4. ~~Kernel values and any row fallback~~: decision 0017 (RT-DETRv2-X, no fallback; values
    in `sensing.empirical`, copied by script).
-5. New, from 0017: the measured detector is mild. At η = 1 the empirical arm's
-   misclassification is 0.1–6.4 % and its miss rate 3.7–6.9 %, about synthetic η 0.1–0.2.
-   The real-calibrated curve over η ∈ [0, 1] therefore spans only "perfect" to "this
-   detector" in (C, q). Its slope will mostly reflect the area noise and bias, which keep
-   the synthetic schedule. Options for the author:
-   - (a) keep the design and report it as "measured detector error costs little";
-   - (b) also run a stressed empirical arm (for example C = (1 − η)I + η·K_emp^k, or the
-     small-box tercile kernel) and pre-register it as secondary;
-   - (c) drop the empirical arm to one point (η = 1) beside the synthetic curve.
-   - (d) added after the YOLO run (0017): use the YOLOv11-X kernel as a second measured
-     arm. It is a real released detector, with the same misclassification as RT-DETR but
-     dropout of 20-36 % (synthetic η 0.6-1.0), so the two measured arms span the grid
-     without a constructed stress. Caveat: its miss rate depends strongly on the
-     threshold (0.13-0.22 at conf 0.3), so the fixed conf 0.5 is part of the condition.
-   Proposal (revised): (a) plus (d) as a secondary arm; the tercile kernel stays a
-   report-only sensitivity.
+5. ~~The measured detector is mild~~: decided by the author (0019): (a) keep the RT-DETR arm
+   and (d) add YOLOv11-X as a secondary measured arm; the tercile kernel is report-only.

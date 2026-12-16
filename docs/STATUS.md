@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-16 (morning: D06 no deadlock (0018), measured kernels RT-DETR + YOLO (0017), safety framing open for the author)
+Last updated: 2026-12-16 (morning: D06 no deadlock (0018); author chose safety framing A + spillback and the YOLO arm in E3 (0019); D07 spillback smoke)
 
 ## Where things stand
 - v3 plan approved: `docs/plan/HAPLight_v3_Research_Plan.pdf`.
@@ -386,16 +386,23 @@ Last updated: 2026-12-16 (morning: D06 no deadlock (0018), measured kernels RT-D
   Ultralytics `is_cli` memory issue on Windows). E3 open item 5 (mild measured kernel) is
   for the author; proposal (a) + YOLO as a secondary measured arm.
 
-## Waiting on the author (2026-12-16 morning)
-1. **Safety framing** (0016, 0018): no method deadlocks on the protected nets in 810 stress
-   episodes. Options: (A) narrow the safety pillar to the certificate plus "no deadlock
-   observed" with upper bounds, E4 reporting backlog/AQL/barrier activation; (B) add a
-   deadlock-prone stress net (e.g. permissive turns or short links) as a pre-registered
-   E4 cell; (C) pre-register a graded spillback metric (time links are full) for H6.
-   Recommendation: A, with C as a secondary E4 metric.
-2. E3 open item 5 (measured kernel arms).
-3. Older items: S3 baseline switching (min green / decision interval), eta primary in E1,
-   7th method in E4, CAS full-link caveat, gamma > 0, sum alpha = 1 wording.
+## Author decisions and D07 (2026-12-16 morning) -- decision 0019
+- **Safety framing A** (author): certified guarantee + "no deadlock observed" with Wilson
+  bounds; H6 / stress H4 reported as not testable as deadlock-rate comparisons.
+- **Spillback share** (graded metric C): `HAPLightEnv(measure_spillback=True)`, config
+  `evaluation.spillback_dist_m` 10, `spillback_halt_speed_mps` 0.1, `tests/test_spillback.py`,
+  recorded by `scripts/deadlock_pilot.py`. D07 smoke (30 pilot episodes,
+  `D:\haplight-data\runs\D07_spillback_smoke`): ATT unchanged vs D05, no extra cost, but
+  the share is ~0 everywhere (max 1.6 %, FixedTime S3 v/c 1.20). So E4 reports it without a
+  hypothesis test (agent decision in 0019; the author may reverse it before the E4 tag).
+- **E3 YOLO arm** (author): `sensing.kernel: empirical_yolov11x` (values in
+  `sensing.empirical_yolov11x`, copied by `apply_uvh26_kernel.py --key`); E3 draft now has
+  3 kernels, 16 conditions; synthetic and RT-DETR families primary, YOLO secondary.
+- **Still open for the author:** S3 baseline switching (min green / decision interval), eta
+  primary in E1, 7th method in E4, E4 n (proposal 100 per cell), CAS full-link caveat,
+  gamma > 0, sum alpha = 1 wording.
+- **Next:** E5r finishing on the server -> analysis + operating-point decision -> G02 -> E1
+  prereg.
 
 ## Next steps (plan Sec. 15)
 1. ~~Fix the stale first observation after `reset()` under libsumo~~ (done 2026-11-04).

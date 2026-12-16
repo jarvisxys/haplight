@@ -13,7 +13,9 @@ robustness curves are indexed by one interpretable number:
 `sensing.kernel: empirical` (opt-in, E3 real-calibrated condition) replaces mechanisms 1
 and 2 with a measured detector: C(eta) = (1 - eta) I + eta K_emp and per-class dropout
 q_c(eta) = eta q_c, with K_emp and q_c from `sensing.empirical` (UVH-26 measurement,
-experiments/E03_robustness/uvh26_kernel.md). Mechanisms 3 and 4 are unchanged.
+experiments/E03_robustness/uvh26_kernel.md). A second measured detector is selected the same
+way by its own key, `sensing.kernel: empirical_<name>` reading `sensing.empirical_<name>`
+(decision 0019: `empirical_yolov11x`). Mechanisms 3 and 4 are unchanged.
 
 CRITICAL (paper Remark 3 / Prop. 1):
     Mechanism 4 is the one that actually costs capacity. A *uniform*
@@ -84,8 +86,8 @@ class SensingModel:
         if self.kernel == "synthetic":
             self._U = build_confusion_kernel(self.size_order)
             self._q_class = np.full(n, self.q_max)
-        elif self.kernel == "empirical":
-            emp = s["empirical"]
+        elif self.kernel == "empirical" or (self.kernel.startswith("empirical_") and self.kernel in s):
+            emp = s[self.kernel]
             K = np.asarray(emp["K"], dtype=float)
             q = np.asarray(emp["q"], dtype=float)
             if K.shape != (n, n) or q.shape != (n,):
@@ -97,7 +99,8 @@ class SensingModel:
             self._U = K / K.sum(1, keepdims=True)
             self._q_class = q
         else:
-            raise ValueError(f"sensing.kernel must be synthetic or empirical, got {self.kernel!r}")
+            raise ValueError("sensing.kernel must be synthetic, empirical or a configured "
+                             f"empirical_<name> block, got {self.kernel!r}")
         self._C = self._confusion_matrix()
         self._bias: Dict[str, float] = {}
         self.reset_episode()

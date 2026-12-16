@@ -149,6 +149,21 @@ sensing:
       - [0.0, 0.028410093523910357, 0.013763896241397565, 0.9362978648314805, 0.021528145403211577]
       - [0.0, 0.003153153153153153, 0.013063063063063063, 0.0481981981981982, 0.9355855855855856]
     q: [0.05130778195001942, 0.03773765166714436, 0.037457850755021255, 0.06899950714637752, 0.05087644292432664]
+  # Decision 0019: measured confusion kernel and per-class miss rate of YOLOv11-X
+  # (UVH-26 MV weights) on the UVH-26 validation split; copied by
+  # scripts/apply_uvh26_kernel.py, never hand-typed. Opt-in: kernel: empirical_yolov11x gives
+  # C = (1 - eta) I + eta K, dropout eta q_c (src/sensing.py).
+  empirical_yolov11x:
+    source: "D:\\haplight-data\\runs\\E03_uvh26\\yolov11_x\\kernel\\kernel.json"
+    source_sha256: f982679180445ef74d10d847b2a5e6d1e623e40a89b79d4335e88083639e2384
+    fallback_rows: []
+    K:
+      - [0.9992727933824198, 0.00040905372238887375, 0.00013635124079629124, 0.000181801654395055, 0.0]
+      - [0.0018005041411595247, 0.9819949585884048, 0.0026407394070339695, 0.009482655143440164, 0.004081142719961589]
+      - [0.00166685187243027, 0.002444716079564396, 0.9882209134348261, 0.003444827203022558, 0.004222691410156684]
+      - [0.0, 0.030714102892244688, 0.009982083439979524, 0.9459943690811364, 0.013309444586639366]
+      - [0.0, 0.005138086062941554, 0.03211303789338472, 0.01798330122029544, 0.9447655748233783]
+    q: [0.287776770684967, 0.20406993407853252, 0.3403459903239994, 0.3581402989978643, 0.334330910645575]
 
 # --- RL (paper Table VI) -----------------------------------------------------
 rl:
@@ -371,6 +386,10 @@ stress:
 evaluation:
   seeds: [0, 1, 2, 3, 4]
   deadlock_window_s: 300    # deadlock = vehicles in the network, no trip completed in this window (decision 0014)
+  # Decision 0019, E4 graded safety metric: a signal-to-signal lane is spilled back when a
+  # halted vehicle's front is within spillback_dist_m of its upstream end (sampled per decision).
+  spillback_dist_m: 10.0
+  spillback_halt_speed_mps: 0.1   # SUMO's own halting threshold
   main_episodes_per_seed: 30
   robustness_episodes_per_seed: 20
   mpe_att_relative: 0.02    # pre-registered minimum practically relevant effect

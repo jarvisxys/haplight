@@ -91,3 +91,17 @@ def test_unknown_kernel_rejected():
     cfg["sensing"]["kernel"] = "measured"
     with pytest.raises(ValueError):
         SensingModel(cfg, ["m"], eta=0.5)
+
+
+def test_named_empirical_kernel():
+    """A second measured detector lives in its own `empirical_<name>` block (decision 0019)."""
+    K = np.eye(N) * 0.9 + 0.1 / N
+    q = np.linspace(0.2, 0.4, N)
+    cfg = emp_cfg(np.eye(N), np.zeros(N))
+    cfg["sensing"]["empirical_test"] = {"K": K.tolist(), "q": list(q)}
+    cfg["sensing"]["kernel"] = "empirical_test"
+    sm = SensingModel(cfg, ["m"], eta=1.0)
+    assert np.allclose(sm._C, K) and np.allclose(sm.dropout_probs, q)
+    cfg["sensing"]["kernel"] = "empirical_missing"
+    with pytest.raises(ValueError):
+        SensingModel(cfg, ["m"], eta=0.5)

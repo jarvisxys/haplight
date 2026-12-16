@@ -111,7 +111,7 @@ def run_episode(scenario: str, token: str, net_dir: str, seed: int, driver: str,
     _, _, with_incident = parse_condition(token)
     incident = dict(cfg["stress"]["incident"], edge="auto") if with_incident else None
     env = HAPLightEnv(net_dir, cfg, fleet, seed=seed, eta=0.0, estimator="area",
-                      in_edge_counts=(driver == "CABP"), incident=incident)
+                      in_edge_counts=(driver == "CABP"), incident=incident, measure_spillback=True)
     theta_cfg = float(cfg["hap"]["storage_aware_theta"])
     engaged = {t: 0 for t in THETAS}
     disagree = 0
@@ -152,6 +152,7 @@ def run_episode(scenario: str, token: str, net_dir: str, seed: int, driver: str,
         sim_end = float(env._sim_time)
         gridlock = 1.0 if env.pending_count() > 0 else 0.0
         inc = env.incident_state()
+        spill = env.spillback_share()
     finally:
         env.close()
     arrivals = np.sort(np.array([t["arrive"] for t in trips], dtype=float))
@@ -161,7 +162,8 @@ def run_episode(scenario: str, token: str, net_dir: str, seed: int, driver: str,
            "att": m["att"], "aql": m["aql"], "aql_veh": m["aql_veh"], "tp": m["tp"],
            "n_completed": len(trips), "gridlock": gridlock, "sim_end_s": sim_end,
            "last_arrival_s": last, "max_arrival_gap_s": float(gaps.max()),
-           "sa_disagree_frac": disagree / n_dec if n_dec else float("nan"), "n_decisions": n_dec}
+           "sa_disagree_frac": disagree / n_dec if n_dec else float("nan"), "n_decisions": n_dec,
+           "spillback_share": spill}
     row.update(end)
     row.update({"incident_edge": inc["edge"], "incident_inserted_s": inc["inserted_s"],
                 "incident_removed_s": inc["removed_s"]})

@@ -128,6 +128,7 @@ class HAPLightEnv:
         preserve_link_states: bool = False,
         yellow_changed_links_only: bool = False,
         incident: Optional[dict] = None,
+        measure_spillback: bool = False,
     ):
         self.net_dir = Path(net_dir)
         self.cfg = cfg
@@ -165,6 +166,15 @@ class HAPLightEnv:
         # in-network counts, but it is a stopped car on the lane, so queue and
         # storage measurement see it.
         self.incident = dict(incident) if incident else None
+        # Opt-in, default False (no extra SUMO queries; every existing run
+        # unchanged). Decision 0019, E4's graded safety metric: after each
+        # decision interval, a lane of a signal-to-signal link counts as
+        # spilled back when a halted vehicle (speed < evaluation.
+        # spillback_halt_speed_mps) has its front within evaluation.
+        # spillback_dist_m of the lane's upstream end, i.e. the queue reaches
+        # the upstream junction and blocks entry. spillback_share() is the
+        # fraction of (internal lane x decision) samples that are spilled back.
+        self.measure_spillback = measure_spillback
         # Opt-in: SUMO tripinfo XML (per-trip timeLoss, RESCO's delay metric),
         # written when the simulation closes.
         self.tripinfo_path = tripinfo_path
@@ -425,6 +435,15 @@ class HAPLightEnv:
         self._vehicle_shadow = {}
         self._completed_trips = []
         self._incident_state = {"added_s": None, "inserted_s": None, "removed_s": None}
+        self._spill_lanes: List[str] = []
+        self._spill_samples = 0
+        self._spill_hits: Dict[str, int] = {}
+        if self.measure_spillback:
+            movs = [mv.split("->") for ms in self.movements.values() for mv in ms]
+            internal = sorted({a for a, _ in movs} & {b for _, b in movs})
+            self._spill_lanes = [f"{e}_{k}" for e in internal
+                                 for k in range(self._traci.edge.getLaneNumber(e))]
+            self._spill_hits = {ln: 0 for ln in self._spill_lanes}
         self._queue_history = []
         self._queue_veh_history = []
         self._gmax_events = 0
@@ -767,6 +786,9 @@ class HAPLightEnv:
                 elapsed_switch[i] += self.sim_step_s
             self._tick_vehicles()
 
+        if self.measure_spillback:
+            self._sample_spillback()
+
         # 4. bookkeeping: phase/green/tau after the interval
         for i in self.intersections:
             if switching[i]:
@@ -897,6 +919,34 @@ class HAPLightEnv:
         if self._incident_state["inserted_s"] is not None and self._incident_state["removed_s"] is None:
             n -= 1
         return n
+
+    def _sample_spillback(self) -> None:
+        traci = self._traci
+        ev = self.cfg["evaluation"]
+        dist, halt = float(ev["spillback_dist_m"]), float(ev["spillback_halt_speed_mps"])
+        for lane in self._spill_lanes:
+            for v in traci.lane.getLastStepVehicleIDs(lane):
+                if v.startswith(INCIDENT_PREFIX):
+                    continue
+                if traci.vehicle.getLanePosition(v) <= dist and traci.vehicle.getSpeed(v) < halt:
+                    self._spill_hits[lane] += 1
+                    break
+        self._spill_samples += 1
+
+    def spillback_lanes(self) -> List[str]:
+        """Lanes of the signal-to-signal links (edges that are both an incoming and
+        an outgoing edge of controlled intersections) sampled for spillback."""
+        return list(self._spill_lanes)
+
+    def spillback_share(self) -> float:
+        """Fraction of (signal-to-signal lane x decision) samples in which the lane's
+        queue reached its upstream end (measure_spillback=True; NaN otherwise)."""
+        n = self._spill_samples * len(self._spill_lanes)
+        return sum(self._spill_hits.values()) / n if n else float("nan")
+
+    def spillback_counts(self) -> Tuple[int, Dict[str, int]]:
+        """(decision samples, spilled-back samples per lane)."""
+        return self._spill_samples, dict(self._spill_hits)
 
     def incident_state(self) -> Dict[str, object]:
         """The incident's edge and the times (s) its car was added, actually inserted

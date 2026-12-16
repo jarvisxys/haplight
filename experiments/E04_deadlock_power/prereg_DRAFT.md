@@ -5,6 +5,16 @@ by the rules fixed there, through a decision record; then this becomes `prereg.m
 `prereg-E04` before launch. Plan: H6 (storage-aware pressure cuts the deadlock rate vs MP and
 HAP at ≤ MPE nominal cost) and the stress half of H4 (CAS lowers deadlock under stress).
 
+**After D05/D06 (decisions 0016, 0018, 0019).** No method deadlocked in 810 pilot episodes,
+and no pilot rule added a cell. The author chose the framing (0019): the safety claim rests
+on the certified guarantee; E4 reports "no deadlock observed" with Wilson upper bounds, and
+H6 / the stress half of H4 are reported as not testable as deadlock-rate comparisons on these
+nets. A graded **spillback share** (definition in 0019) is a pre-registered secondary
+outcome, reported per cell and method without a hypothesis test (D07 smoke: it is zero in
+nearly every episode, 0019). The McNemar power section below stays as the record of
+why n was proposed; with no deadlocks expected, n is set for the upper bound and the
+spillback comparison (open item 1).
+
 ## Power: correction to the plan
 
 The plan says n = 200 paired episodes per cell is "powered for 5 % vs 1 %". For McNemar's
@@ -26,15 +36,16 @@ pilot-based n for power 0.8), with the calculation shown in the decision record.
 ## Design (proposed)
 
 - Scenarios S1, S2, S3, protected nets, eta 0.6 ⟨and eta 0: open item⟩.
-- Cells: v/c 0.95, 1.05 and a surge (plan), plus at most one "high stress" cell per scenario
-  chosen by pilot rule 2.
+- Cells: v/c 0.95, 1.05 and a surge (plan). The pilots added no "high stress" cell (0016,
+  0018).
 - Methods (paired on seed): FixedTime (peak, co-primary), MaxPressure, GreedyHAP,
   GreedyHAP-SA (storage-aware, the H6 method), CABP (finite-storage baseline), HAPLight-RL
   (CAS at E5's operating point) ⟨and HAPLight-RL unconstrained, needed for H4's
   "CAS lowers deadlock": open item, a 7th method⟩.
 - Seeds from 9000 (used by no other experiment).
 - Outcome per episode: deadlock (decision 0014), unserved demand reported separately,
-  ATT/AQL for the cost side, the storage barrier's activation rate.
+  ATT/AQL for the cost side, the storage barrier's activation rate, and the spillback share
+  (`HAPLightEnv(measure_spillback=True)`, decision 0019).
 
 ## Tests (proposed)
 
@@ -46,10 +57,16 @@ pilot-based n for power 0.8), with the calculation shown in the decision record.
 - H4 (stress half): HAPLight-RL (CAS) vs the unconstrained policy, same test.
 - A cell where no method deadlocks reports "no deadlock observed in n episodes" with the
   Wilson upper bound; it is not a failed test.
+- Spillback (secondary, descriptive, 0019): per cell and method, the mean spillback share;
+  for GreedyHAP-SA vs MaxPressure and vs GreedyHAP, and HAPLight-RL (CAS) vs the
+  unconstrained policy if it joins, the paired mean difference with a 95 % bootstrap
+  interval. No hypothesis test.
 
 ## Open items
 
-1. Cells and n from the pilot (decision record).
+1. ~~Cells from the pilot~~ (0016, 0018: plan cells only). n: no longer set by McNemar
+   power. Proposal: n from the Wilson bound wanted per cell (n = 100 gives 3.7 %, pooled
+   over the 9 cells 0.43 %). The spillback share is descriptive (0019), so it sets no n.
 2. eta 0.6 only, or both eta.
 3. Whether the unconstrained policy joins as a 7th method (needed for H4's stress claim).
 4. theta: kept at `hap.storage_aware_theta` unless the pilot's activation rates call for a
