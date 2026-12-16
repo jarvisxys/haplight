@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-16 (early morning: D05 no deadlock, decision 0016, D06 incident pilot running, UVH-26 inference running)
+Last updated: 2026-12-16 (morning: D06 no deadlock (0018), measured kernels RT-DETR + YOLO (0017), safety framing open for the author)
 
 ## Where things stand
 - v3 plan approved: `docs/plan/HAPLight_v3_Research_Plan.pdf`.
@@ -368,17 +368,34 @@ Last updated: 2026-12-16 (early morning: D05 no deadlock, decision 0016, D06 inc
   (`tests/test_stress.py`). A broken-down car in the kerb lane, 100 m before the stop line,
   1800-2700 s, on the busiest signal-to-signal link by SUMO's own routes (S1 `n0_1_n0_2`,
   S2 `n1_0_n2_0`, S3 `n3_n2`). Not a trip; seen by queue/storage measurement.
-- **D06 running** (tag `pilot-D06`, `experiments/E04_deadlock_power/pilot_incident.md`):
-  270 episodes, `vc{0.95,1.05,1.20}+incident`, seeds 7000-7005 (paired with D05), 4 workers,
-  `D:\haplight-data\runs\D06_incident_pilot`, log in the scratchpad `d06.log`. Rules: an
-  incident cell joins E4 if MP/GreedyHAP/FixedTime deadlock in >= 1 of 6; if none anywhere,
-  E4 reports upper bounds only and the **safety framing goes to the author** (0016).
+- **D06 finished (decision 0018): 0 deadlocks in 270 incident episodes** (tag `pilot-D06`).
+  Rule 2 applies: no incident cell in E4, upper bounds only (D05+D06: 0/810, Wilson 0.47 %;
+  per method 0/162, 2.32 %). Incident effect on ATT within -1.1 to +2.4 % per cell. On S3 the
+  car is often inserted late (spot queued; median 89 s, max 1,729 s, 24/90 still present at
+  3600 s), so S3 incident exposure is method-dependent; reuse needs a deterministic lane
+  block (0018).
 - **S3 finding for E1:** FixedTime beats every adaptive baseline on S3 (ATT 372 vs 453-484 s at
   v/c 0.95) because greedy controllers switch 25-95 % more often and lose ~10 points of green
   to 5 s clearances (one-seed diagnostic in 0016). Recorded, no change.
-- **UVH-26:** released RT-DETR config says 16 classes, weights have 15; the script now reads
-  the count from the checkpoint (amendment in `uvh26_kernel.md`, before any output). Full
-  RT-DETR run started 03:17 (~0.33 s/img), then COCO check, then YOLO.
+- **UVH-26 kernels (decision 0017).** RT-DETRv2-X: COCO check 0.655 vs paper 0.565 (pass);
+  diagonal 0.936-0.999, miss 3.7-6.9 %, no fallback; values in `sensing.empirical` (default
+  stays `kernel: synthetic`). YOLOv11-X (imgsz 640 = training, class map verified): same
+  diagonal, miss 20-36 % (synthetic eta 0.6-1.0); not in the config. Amendments 1-3 in
+  `uvh26_kernel.md` (class count from checkpoint, YOLO via save_txt in
+  `D:\haplight-data\vision\yolo-venv`, conf floor 0.25, 50-image chunks because of the
+  Ultralytics `is_cli` memory issue on Windows). E3 open item 5 (mild measured kernel) is
+  for the author; proposal (a) + YOLO as a secondary measured arm.
+
+## Waiting on the author (2026-12-16 morning)
+1. **Safety framing** (0016, 0018): no method deadlocks on the protected nets in 810 stress
+   episodes. Options: (A) narrow the safety pillar to the certificate plus "no deadlock
+   observed" with upper bounds, E4 reporting backlog/AQL/barrier activation; (B) add a
+   deadlock-prone stress net (e.g. permissive turns or short links) as a pre-registered
+   E4 cell; (C) pre-register a graded spillback metric (time links are full) for H6.
+   Recommendation: A, with C as a secondary E4 metric.
+2. E3 open item 5 (measured kernel arms).
+3. Older items: S3 baseline switching (min green / decision interval), eta primary in E1,
+   7th method in E4, CAS full-link caveat, gamma > 0, sum alpha = 1 wording.
 
 ## Next steps (plan Sec. 15)
 1. ~~Fix the stale first observation after `reset()` under libsumo~~ (done 2026-11-04).
