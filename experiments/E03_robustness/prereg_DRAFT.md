@@ -84,5 +84,10 @@ baselines) ≈ 3,500–5,000 episodes; server.
    - (b) also run a stressed empirical arm (for example C = (1 − η)I + η·K_emp^k, or the
      small-box tercile kernel) and pre-register it as secondary;
    - (c) drop the empirical arm to one point (η = 1) beside the synthetic curve.
-   Proposal: (a) plus the tercile kernel as a secondary point, since small far boxes are
-   the realistic degradation.
+   - (d) added after the YOLO run (0017): use the YOLOv11-X kernel as a second measured
+     arm. It is a real released detector, with the same misclassification as RT-DETR but
+     dropout of 20-36 % (synthetic η 0.6-1.0), so the two measured arms span the grid
+     without a constructed stress. Caveat: its miss rate depends strongly on the
+     threshold (0.13-0.22 at conf 0.3), so the fixed conf 0.5 is part of the condition.
+   Proposal (revised): (a) plus (d) as a secondary arm; the tercile kernel stays a
+   report-only sensitivity.

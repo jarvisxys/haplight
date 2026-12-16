@@ -68,4 +68,41 @@ Proposed for E3's prereg (open item, for the author): state the measured operati
 
 Run with the Ultralytics CLI in a separate throwaway environment (`D:\haplight-data\vision\yolo-venv`;
 CUDA torch). The first attempt used a `uv run --with ultralytics` overlay, which pulled in a
-CPU-only torch and stopped before any inference. Results are added below when the run ends.
+CPU-only torch and stopped before any inference.
+
+Run settings (amendment 3): `imgsz=640` (the checkpoint's own `train_args.imgsz`), confidence
+floor 0.25, class-agnostic NMS, `max_det=300`, 50-image chunks. The checkpoint's class names
+match the annotation categories with index = `category_id` − 1 (checked against the file:
+0 Hatchback ... 13 Others). 5,279 of 5,297 images have a label file; the other 18 have no
+detection above 0.25. Output: `D:\haplight-data\runs\E03_uvh26\yolov11_x\kernel`.
+
+Primary kernel (MV labels, conf 0.5, IoU 0.5), with 95 % bootstrap intervals:
+
+| true \ detected | 2W | auto | car | truck | bus | miss q | n |
+|---|---|---|---|---|---|---|---|
+| 2W | 0.999 [0.999, 1.000] | 0.000 | 0.000 | 0.000 | 0.000 | 0.288 [0.282, 0.294] | 30,892 |
+| auto | 0.002 | 0.982 [0.979, 0.985] | 0.003 | 0.009 | 0.004 | 0.204 [0.196, 0.213] | 10,467 |
+| car | 0.002 | 0.002 | 0.988 [0.986, 0.990] | 0.003 | 0.004 | 0.340 [0.332, 0.349] | 13,642 |
+| truck | 0.000 | 0.031 | 0.010 | 0.946 [0.939, 0.953] | 0.013 | 0.358 [0.346, 0.370] | 6,087 |
+| bus | 0.000 | 0.005 | 0.032 | 0.018 | 0.945 [0.932, 0.957] | 0.334 [0.315, 0.354] | 2,339 |
+
+False positives 1.37 per image. Sensitivity: miss rate 0.13-0.22 at conf 0.3 and 0.31-0.62 at
+conf 0.7; ST labels 0.20-0.45; smallest area tercile 0.36-0.69, largest 0.10-0.26. The
+diagonal stays 0.90-1.00 in every variant.
+
+**Reading.** The two detectors agree on misclassification (YOLO diagonal 0.945-0.999,
+RT-DETR 0.936-0.999) but not on dropout: YOLO misses 20-36 % of vehicles at conf 0.5 against
+RT-DETR's 4-7 %. This matches the UVH-26 paper's own gap (test-set mAP 0.36 against 0.57)
+and is not a pipeline fault: image size equals training, the class map is verified, and
+the RT-DETR pipeline passed its COCO check. In synthetic-η terms (misclassification
+(1 − diag)/θ_max, dropout q/q_max):
+
+| | 2W | auto | car | truck | bus |
+|---|---|---|---|---|---|
+| YOLO misclassification η | 0.001 | 0.036 | 0.024 | 0.108 | 0.110 |
+| YOLO dropout η | 0.82 | 0.58 | 0.97 | 1.02 | 0.96 |
+
+So the measured sensing range spans the whole synthetic grid: RT-DETR's dropout sits near
+η 0.1-0.2, YOLO's near η 0.6-1.0 (truck just above 1.0). Misclassification is small for both.
+The YOLO kernel is not written to the config. Whether E3 uses it as a second measured
+condition is left to the author (E3 prereg draft, open item 5).
