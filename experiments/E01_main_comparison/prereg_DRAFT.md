@@ -25,11 +25,11 @@ AQL is reported beside ATT (author, 2026-12-15).
     Com-MP. **A learned baseline enters a table only after it passes G02** (fidelity gate);
     one that fails is listed with its gate result. S3 trains only `baselines.learned_s3`
     (IPPO, MPLight, Advanced-MPLight, HAPLight-RL; declared a priori).
-  - Ours: HAPLight-RL with the CAS at E5's operating point (γ = 0, C = ⟨E5 record⟩).
+  - Ours: HAPLight-RL with the CAS at E5's operating point (γ = 0, C = 6, decision 0020; final after the 42-iteration re-check, E5 amendment 2).
     The unconstrained policy is an E5/H4 ablation, not an E1 column.
 - **Training:** every learned method, ours included, gets the equal tuning grid
   (learning rate {1, 3} × 10⁻⁴ × entropy {0.01, 0.003}) on S1, selected on validation seeds
-  100–119; iteration budget max(40, 2.5 × post-fix knee) with the knee from ⟨E5 record⟩;
+  100–119; iteration budget max(40, 2.5 × post-fix knee) = **42** (knee 16.5, decision 0020);
   training η ~ U[0, 0.6]; training seeds `evaluation.seeds` (0–4) ⟨or 0–2 if the compute
   estimate exceeds the plan's weeks 6–8; decided before the tag, not after any result⟩.
 - **Test seeds:** 2000 – 2000 + `evaluation.main_episodes_per_seed` − 1 (2000–2029; used by
@@ -82,7 +82,8 @@ BCa CIs for every comparison of HAPLight-RL.
 
 ## Open before commit
 
-1. E5 decision record: the operating point C and the post-fix knee (iteration budget).
+1. ~~E5 decision record~~: C = 6, budget 42 (0020); C is final once the re-check (E5
+   amendment 2, runs `E05k`) confirms it.
 2. G02 outcome: which learned baselines pass the fidelity gate.
 3. Training seeds 5 vs 3 from a compute estimate on the server (load is shared).
 4. ~~Wire SOTL, Efficient-MP, Advanced-MP into `scripts/evaluate_policy.py`~~ (done,

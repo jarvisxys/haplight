@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-16 (morning: D06 no deadlock (0018); author chose safety framing A + spillback and the YOLO arm in E3 (0019); D07 spillback smoke)
+Last updated: 2026-12-16 (night: E5r done, C = 6 and budget 42 (0020); 42-iteration re-check E05k running on the server)
 
 ## Where things stand
 - v3 plan approved: `docs/plan/HAPLight_v3_Research_Plan.pdf`.
@@ -403,6 +403,26 @@ Last updated: 2026-12-16 (morning: D06 no deadlock (0018); author chose safety f
   gamma > 0, sum alpha = 1 wording.
 - **Next:** E5r finishing on the server -> analysis + operating-point decision -> G02 -> E1
   prereg.
+
+## E5r outcome and re-check (2026-12-16, evening/night) -- decision 0020
+- **E5r done** (42 runs, rev 1db5a6a; pulled to `D:\haplight-data\runs\server\E05r`,
+  `e05_report.json`). Three S1-seed-2 runs (C = 0, 6, 12) hit train.py's eta=0 trend guard
+  (exit 3) after iteration 40, i.e. after full training; their final checkpoints were
+  evaluated with the job's own command (session `e05r_eval`) and included.
+- **Operating point C = 6** by the pre-registered rule: all CAS arms eligible, C = 6..50
+  tied within MPE 5.94 s, smallest C. C = 6 beats FixedTime and GreedyHAP in all 4 cells
+  (score +4.2 s). No RL gridlock; FixedTime 18/60 on S1. C = 50 scores best (+10.0) and
+  beats `none` (+5.0). **Fragile:** dropping S1 seed 2 gives C = 50 (0020; author may add
+  C = 50 to the re-check).
+- **Budget 42 iterations** (knee rule fixed in 0020 before computing: median knee 16.5 over
+  the C = 6 runs, no run censored).
+- **Re-check running** (E5 amendment 2, tag `prereg-E05C-r3`): fresh 42-iteration runs of
+  C = 3/6/12 x S1/S2 x seeds 0-2, session `haplight_e05k`, code snapshot 2010ac0, outputs
+  `runs/E05k`, 9 parallel. Confirmation rule: `analysis.py <E05k> --arms cas_c3 cas_c6
+  cas_c12 --keep cas_c6`. Watcher: scratchpad `srv/e05k_wait.sh` (guard exit 3 -> evaluate
+  the checkpoint with the job's eval command, as for E5r: `srv/e05r_eval_start.sh` pattern).
+- Then: G02 job list (`make_jobs.py --iterations 42 --cas-overlay <C>`), RESCO data to the
+  server, tag, run; E1 prereg (open: training seeds 5 vs 3, eta primary).
 
 ## Next steps (plan Sec. 15)
 1. ~~Fix the stale first observation after `reset()` under libsumo~~ (done 2026-11-04).
