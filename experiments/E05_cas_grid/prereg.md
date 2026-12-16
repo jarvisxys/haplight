@@ -83,3 +83,25 @@ the eligibility bound use that plan. The gridlock count in the rule is unchanged
 ending with vehicles waiting to enter); the evaluation also records `deadlock` (no trip
 completed in the last 300 s with vehicles in the network) and `unserved_end`, and the E5
 record reports them beside it.
+
+## Amendment 2: re-check at the E1 budget (2026-12-16, before the re-check's launch)
+
+Decision 0020 applied the rule to E5r: **C = 6**. It also fixed the knee definition and
+computed the shared iteration budget: max(40, ceil(2.5 x 16.5)) = **42 iterations**. Since
+42 > 40, the limitation recorded above applies: C = 6 and its grid neighbours C = 3 and
+C = 12 are re-checked at 42 iterations before E1's test evaluation.
+
+- Runs: fresh training at 42 iterations (resuming would overwrite the E5r checkpoints),
+  arms C = 3, 6, 12, S1 and S2, training seeds 0, 1, 2 (18 runs), evaluated exactly as E5r
+  (validation seeds 100-119, η ∈ {0, 0.6}). Jobs `e05k_*` from
+  `make_jobs.py --iterations 42 --arms cas_c3 cas_c6 cas_c12 --name e05k --out-file
+  jobs_recheck.tsv`; outputs `runs/E05k`. One code revision, recorded in every run.
+- **Confirmation rule** (`analysis.py ... --arms cas_c3 cas_c6 cas_c12 --keep cas_c6`):
+  C = 6 stays unless, at 42 iterations, it is not eligible (rule 1) or another re-checked
+  arm's score exceeds C = 6's by more than the MPE (rule 3's MPE, computed on the re-check's
+  cells); then the best-scoring eligible re-checked arm is chosen, through a decision record.
+  Re-applying rule 3 to the three arms alone is not used: its tie band would be measured
+  from the best of three instead of from the grid's best, and on the 40-iteration data it
+  picks C = 3, which the full grid did not tie with C = 6's best.
+- C = 50 (the 40-iteration grid's best score, and the choice if S1 seed 2 is dropped;
+  decision 0020) is not a neighbour and is not re-checked unless the author adds it.
