@@ -418,8 +418,10 @@ Last updated: 2026-12-16 (night: E5r done, C = 6 and budget 42 (0020); 42-iterat
   the C = 6 runs, no run censored).
 - **Re-check running** (E5 amendment 2, tag `prereg-E05C-r3`): fresh 42-iteration runs of
   C = 3/6/12 x S1/S2 x seeds 0-2, session `haplight_e05k`, code snapshot 2010ac0, outputs
-  `runs/E05k`, 9 parallel. Confirmation rule: `analysis.py <E05k> --arms cas_c3 cas_c6
-  cas_c12 --keep cas_c6`. Watcher: scratchpad `srv/e05k_wait.sh` (guard exit 3 -> evaluate
+  `runs/E05k`, 9 parallel. **C = 50 added by the author** (amendment 3, tag
+  `prereg-E05C-r4`): 6 more runs in session `haplight_e05k50` (same snapshot, 3 parallel,
+  job file `runs/jobs_recheck_c50.tsv`). Confirmation rule: `analysis.py <E05k> --arms
+  cas_c3 cas_c6 cas_c12 cas_c50 --keep cas_c6`. Watcher: scratchpad `srv/e05k_wait.sh` (guard exit 3 -> evaluate
   the checkpoint with the job's eval command, as for E5r: `srv/e05r_eval_start.sh` pattern).
 - Then: G02 job list (`make_jobs.py --iterations 42 --cas-overlay <C>`), RESCO data to the
   server, tag, run; E1 prereg (open: training seeds 5 vs 3, eta primary).
