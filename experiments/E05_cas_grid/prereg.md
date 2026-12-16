@@ -105,3 +105,15 @@ C = 12 are re-checked at 42 iterations before E1's test evaluation.
   picks C = 3, which the full grid did not tie with C = 6's best.
 - C = 50 (the 40-iteration grid's best score, and the choice if S1 seed 2 is dropped;
   decision 0020) is not a neighbour and is not re-checked unless the author adds it.
+
+## Amendment 3: C = 50 joins the re-check (2026-12-16, author; before any re-check result)
+
+The author added C = 50 to the re-check ("yes add C = 50 to the re-check"), because the
+choice of C = 6 rests on one training seed (decision 0020). Six more runs, same settings
+(`make_jobs.py --iterations 42 --arms cas_c50 --name e05k --out-file
+jobs_recheck_c50.tsv`, outputs `runs/E05k/cas_c50`), on the same code snapshot as the other
+18 (2010ac0), started while those run; none of them had finished. The confirmation rule is
+unchanged and now covers four arms: `analysis.py <E05k> --arms cas_c3 cas_c6 cas_c12 cas_c50
+--keep cas_c6`. C = 6 stays unless it is not eligible or one of C = 3, 12, 50 beats its
+score by more than the MPE; then the best-scoring eligible arm goes to E1 through a decision
+record.

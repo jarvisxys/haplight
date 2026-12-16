@@ -52,8 +52,8 @@ MPE of the best. The operating point therefore rests on one training seed's weig
 tie band; the tie-break towards the smallest C (stronger certificate) is what keeps C = 6.
 The prereg's own safeguard applies: if E1's budget exceeds 40 iterations, C = 6 and its
 grid neighbours (C = 3, 12) are re-checked at the E1 budget on the same validation seeds
-before E1's test evaluation. C = 50 is not a neighbour; whether to add it to that re-check
-is left to the author.
+before E1's test evaluation. C = 50 is not a neighbour; the author added it to the
+re-check (2026-12-16, E5 prereg amendment 3).
 
 ## 3. Iteration budget (rule fixed here before computing)
 
