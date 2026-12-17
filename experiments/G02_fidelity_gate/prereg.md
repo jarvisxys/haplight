@@ -231,4 +231,6 @@ RESCO's own pressure definition would give about 42.5 s).
   training jobs at a time, then the two evaluations (session `haplight_g02r`; job list
   `runs/g02_resume_jobs.tsv`; interrupted logs kept as `*.log.killed-20261217`). No rule
   or setting changed.
+- 2026-12-17 ~19:00 IST: stopped again, during an interactive login to the same account
+  (18:56-19:00). Server use paused pending the author.
 

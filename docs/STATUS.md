@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-17 evening (G02 resumed at 4 parallel after the 11:19 kill; E1 tooling ready)
+Last updated: 2026-12-17 19:10 (G02 killed a second time at ~19:00; server use paused, author to decide)
 
 ## Where things stand
 - v3 plan approved: `docs/plan/HAPLight_v3_Research_Plan.pdf`.
@@ -465,6 +465,12 @@ Last updated: 2026-12-17 evening (G02 resumed at 4 parallel after the 11:19 kill
   4 training jobs at a time from the checkpoints (`--resume`), then the 2 evaluations; run
   log in `experiments/G02_fidelity_gate/prereg.md`. Watcher: scratchpad `srv/g02r_wait.sh`
   (alive check every 30 min). When done: `pull.sh G02`, then the analysis as above.
+- **Killed again at ~19:00 IST.** An interactive login to the user6 account from
+  10.100.25.87 lasted 18:56-19:00; the job logs stop at 18:58-19:00 and every process is gone.
+  The account appears to be shared (`~/thesis_mp`, `~/carlaCache`, `/scratch/user6/carla`
+  are not HAPLight's), so another user of user6 is probably ending the jobs. **Server use is
+  paused** until the author decides. Checkpoints after the resume: grid4x4 CoLight at 27
+  iterations (others similar); nothing else lost.
 
 ## Delegated decisions (2026-12-17) -- decision 0021
 Author: "go with the best decisions for the research paper". Decided:
