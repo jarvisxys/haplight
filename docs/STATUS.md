@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-17 (re-check done: C = 6 confirmed, budget 42 (0020 section 4); next G02)
+Last updated: 2026-12-17 (C = 6 confirmed (0020 sec. 4); G02 pre-registered and running on the server)
 
 ## Where things stand
 - v3 plan approved: `docs/plan/HAPLight_v3_Research_Plan.pdf`.
@@ -282,7 +282,7 @@ Last updated: 2026-12-17 (re-check done: C = 6 confirmed, budget 42 (0020 sectio
   deadlock/unserved beside the gridlock count, decision 0014).
 - Server code: `push_code.sh --snapshot` puts HEAD in `code/<rev>` (never overwritten); start
   runs with `CODE=<rev> run.sh`. Plain `push_code.sh` refuses while sessions run.
-- RESCO fidelity gate G02: draft only (`experiments/G02_fidelity_gate/prereg_DRAFT.md`). RESCO
+- RESCO fidelity gate G02: (then a draft; now `experiments/G02_fidelity_gate/prereg.md`). RESCO
   data on D: (CC BY-NC-SA, not in repo). The MP gap on RESCO grid4x4 (100 s vs RESCO's ~35 s) is
   decomposed in the draft: ~53 s is timing (g_min 10 + 5 s clearance), ~4 s RESCO's pressure
   definition; ~7 s remains. Draft proposes RESCO timing (g_min 0, no all-red, env flag
@@ -436,6 +436,22 @@ Last updated: 2026-12-17 (re-check done: C = 6 confirmed, budget 42 (0020 sectio
 - Budget stays 42 (rule fixed on E5r). The re-check's C = 6 knee median is 20.5 (would mean
   52); all tails flat. **Author option:** 52 iterations before the E1 tag (+24 % compute).
 - Server: E05k sessions ended; data pulled. Next: G02 at 42 iterations with C = 6.
+
+## G02 fidelity gate (2026-12-17) -- tag `prereg-G02`
+- Laptop smoke (`D:\haplight-data\runs\G02_smoke`, 1 iteration, files 1301-1302): all 16
+  jobs exit 0. Two rule fixes before tagging (prereg.md "Smoke run"):
+  (1) **stranded demand**: 1-iteration PressLight/CoLight/Advanced-MPLight left ~920 of
+  ~1,500 vehicles in the network with no deadlock or backlog, and their completed-trip delay
+  beat MP; a file with throughput < 95 % of MP's now counts as +inf (`min_tp_fraction`).
+  (2) **arterial4x4 is oversaturated**: every controller leaves demand uninserted (MP ~450
+  of ~2,480), so files are dropped only when MP deadlocks; unserved demand fails a method
+  only where MP has none. Same stranded-demand issue proposed for E1 (open item 7).
+- Fixed-time reference: our FixedTime is a default evaluation column (reported, not
+  gated); RESCO's `fixed_timings` not ported.
+- **Running:** session `haplight_g02`, snapshot d213e71, `run_all.sh 7` (14 training jobs,
+  7 at a time x 8 envs, then 2 eval jobs), outputs `runs/G02`. Started 10:01 IST. Watcher:
+  scratchpad `srv/g02_wait.sh`. When done: `pull.sh G02`, copy `manifest.json` to the run
+  root, `analysis.py <root>/manifest.json --out <root>/gate`, decision record.
 
 ## Next steps (plan Sec. 15)
 1. ~~Fix the stale first observation after `reset()` under libsumo~~ (done 2026-11-04).
