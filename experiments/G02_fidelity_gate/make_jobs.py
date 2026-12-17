@@ -4,7 +4,7 @@
 
 Both arguments are required on purpose: the iteration budget is the plan's
 max(40, 2.5 x post-fix knee) and the CAS operating point is E5's choice, so
-no job list exists before the E5 decision record (prereg_DRAFT.md).
+no job list exists before the E5 decision record (prereg.md).
 
 jobs_train.tsv: one training run per (map, learned method), seed 0, the study's
 own settings under the RESCO overlay. jobs_eval.tsv: one evaluate_policy run per

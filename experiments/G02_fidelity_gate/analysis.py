@@ -1,5 +1,5 @@
 """
-G02 fidelity gate: apply rules 1-3 of prereg_DRAFT.md.
+G02 fidelity gate: apply rules 1-3 of prereg.md.
 
 Input is a manifest (JSON) naming, per RESCO map, the evaluate_policy.py output
 (run with --tripinfo-delay on the held-out files) and each learned method's
@@ -28,17 +28,30 @@ import pandas as pd
 HERE = Path(__file__).resolve().parent
 
 
-def file_ratios(raw: dict, method: str, anchor: str, delay_key: str) -> tuple[list[float], list[int]]:
+def stranded(m: dict, a: dict, k: int, min_tp_fraction: float | None) -> bool:
+    """The method completed fewer than min_tp_fraction of the anchor's trips on file k:
+    demand got into the network but stayed there (delay over completed trips then
+    hides it; neither deadlock nor unserved demand need fire)."""
+    return min_tp_fraction is not None and m["tp"][k] < min_tp_fraction * a["tp"][k]
+
+
+def file_ratios(raw: dict, method: str, anchor: str, delay_key: str,
+                min_tp_fraction: float | None = None) -> tuple[list[float], list[int]]:
     """Per evaluation file (index into the seed lists): delay ratio of `method`
-    to `anchor`. +inf where the method ends in deadlock or with unserved demand;
-    files where the anchor fails either way are dropped (their indices returned)."""
+    to `anchor`. +inf where the method ends in deadlock, is stranded (throughput
+    below min_tp_fraction of the anchor's on that file), or leaves demand unserved
+    on a file where the anchor serves all of it. Files where the anchor deadlocks
+    are dropped (their indices returned). Files where the anchor itself leaves
+    demand unserved are kept: on an oversaturated map (RESCO arterial4x4) every
+    controller does, and the throughput condition compares the methods there."""
     m, a = raw[method], raw[anchor]
     ratios, dropped = [], []
     for k in range(len(a[delay_key])):
-        if a["deadlock"][k] or a["unserved_demand"][k]:
+        if a["deadlock"][k]:
             dropped.append(k)
             continue
-        if m["deadlock"][k] or m["unserved_demand"][k]:
+        unserved_worse = m["unserved_demand"][k] and not a["unserved_demand"][k]
+        if m["deadlock"][k] or unserved_worse or stranded(m, a, k, min_tp_fraction):
             ratios.append(math.inf)
         else:
             ratios.append(m[delay_key][k] / a[delay_key][k])
@@ -79,13 +92,18 @@ def gate(manifest: dict, base: Path, params: dict) -> pd.DataFrame:
                 row.update({"status": "not evaluated", "gate_pass": False})
                 rows.append(row)
                 continue
-            ratios, dropped = file_ratios(raw, method, anchor, dkey)
+            frac = params.get("min_tp_fraction")
+            ratios, dropped = file_ratios(raw, method, anchor, dkey, frac)
             r = float(np.median(ratios)) if ratios else float("nan")
             row.update({
                 "r": r, "ranking_pass": bool(r <= r_pub + tol), "n_files": len(ratios),
                 "anchor_dropped": len(dropped),
                 "deadlock": int(sum(raw[method]["deadlock"])),
                 "unserved": int(sum(raw[method]["unserved_demand"])),
+                "anchor_unserved": int(sum(raw[anchor]["unserved_demand"])),
+                "stranded": int(sum(stranded(raw[method], raw[anchor], k, frac)
+                                    for k in range(len(raw[anchor]["tp"])))),
+                "in_network_end_median": float(np.median(raw[method]["in_network_end"])),
                 "tp_median": float(np.median(raw[method]["tp"])),
                 "anchor_tp_median": float(np.median(raw[anchor]["tp"])),
             })

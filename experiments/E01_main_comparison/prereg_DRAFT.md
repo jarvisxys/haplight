@@ -92,3 +92,10 @@ BCa CIs for every comparison of HAPLight-RL.
 5. Author: η = 0.6 as the single primary cell, or both η primary.
 6. The worst-rank rule for deadlocked episodes is also proposed for G02's open item
    (gridlocked files in the ratio); settle both the same way.
+7. **Stranded demand** (found in the G02 smoke, 2026-12-17): a policy can leave most of
+   its vehicles in the network without deadlock (trips still completing) and without
+   unserved demand, and then ATT over completed trips looks good. G02 counts a file with
+   throughput below 95 % of MaxPressure's as failed. Proposed for E1: an episode with
+   throughput below 95 % of MaxPressure's on the same test seed (not FixedTime's, which
+   gridlocks on S1) takes the worst rank, like a
+   deadlocked one, and vehicles in the network at the end are reported beside ATT.

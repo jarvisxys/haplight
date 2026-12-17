@@ -13,10 +13,11 @@ _spec.loader.exec_module(g02)
 PARAMS = json.loads((ROOT / "experiments" / "G02_fidelity_gate" / "gate.json").read_text(encoding="utf-8"))
 
 
-def _ctrl(delays, deadlock=None, unserved=None):
+def _ctrl(delays, deadlock=None, unserved=None, tp=None):
     n = len(delays)
     return {"delay_timeloss": list(delays), "deadlock": deadlock or [0.0] * n,
-            "unserved_demand": unserved or [0.0] * n, "tp": [1000.0] * n}
+            "unserved_demand": unserved or [0.0] * n, "tp": tp or [1000.0] * n,
+            "in_network_end": [10.0] * n}
 
 
 def test_file_ratios_inf_and_anchor_drop():
@@ -25,6 +26,27 @@ def test_file_ratios_inf_and_anchor_drop():
     ratios, dropped = g02.file_ratios(raw, "X", "MaxPressure", "delay_timeloss")
     assert dropped == [2]                       # anchor deadlocked on file 2
     assert math.isinf(ratios[0]) and ratios[1] == 0.5
+
+
+def test_anchor_unserved_files_are_kept():
+    # RESCO arterial4x4 is oversaturated: MaxPressure leaves demand uninserted on every
+    # file (G02 smoke). Such files stay; unserved demand alone does not fail the method.
+    raw = {"MaxPressure": _ctrl([400, 400], unserved=[1, 1], tp=[1800, 1800]),
+           "X": _ctrl([360, 360], unserved=[1, 1], tp=[1850, 1500])}
+    ratios, dropped = g02.file_ratios(raw, "X", "MaxPressure", "delay_timeloss", PARAMS["min_tp_fraction"])
+    assert dropped == [] and ratios[0] == 0.9 and math.isinf(ratios[1])
+
+
+def test_stranded_demand_counts_as_failed():
+    # G02 smoke (2026-12-17): a 1-iteration policy completed ~600 of ~1500 trips with
+    # no deadlock and no insertion backlog, and its delay over completed trips beat MP's.
+    raw = {"MaxPressure": _ctrl([40, 40, 40], tp=[1500, 1500, 1500]),
+           "X": _ctrl([20, 20, 38], tp=[600, 1424, 1426])}
+    ratios, _ = g02.file_ratios(raw, "X", "MaxPressure", "delay_timeloss", PARAMS["min_tp_fraction"])
+    assert math.isinf(ratios[0]) and math.isinf(ratios[1])   # 1424 < 0.95 x 1500 = 1425
+    assert ratios[2] == 38 / 40
+    plain, _ = g02.file_ratios(raw, "X", "MaxPressure", "delay_timeloss")
+    assert plain[0] == 0.5                                   # without the check it would pass
 
 
 def test_learning_check_and_com_mp_exemption():

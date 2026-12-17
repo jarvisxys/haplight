@@ -1,0 +1,26 @@
+{
+  "grid4x4": {
+    "evaluation": "grid4x4/evaluation.json",
+    "train_logs": {
+      "MPLight": "grid4x4/train/mplight/*/train_log.csv",
+      "PressLight": "grid4x4/train/presslight/*/train_log.csv",
+      "CoLight-variant (single-hop attn)": "grid4x4/train/colight/*/train_log.csv",
+      "Advanced-MPLight": "grid4x4/train/advanced_mplight/*/train_log.csv",
+      "IPPO": "grid4x4/train/ippo/*/train_log.csv",
+      "Com-MP": "grid4x4/train/com_mp/*/train_log.csv",
+      "HAPLight-RL": "grid4x4/train/haplight/*/train_log.csv"
+    }
+  },
+  "arterial4x4": {
+    "evaluation": "arterial4x4/evaluation.json",
+    "train_logs": {
+      "MPLight": "arterial4x4/train/mplight/*/train_log.csv",
+      "PressLight": "arterial4x4/train/presslight/*/train_log.csv",
+      "CoLight-variant (single-hop attn)": "arterial4x4/train/colight/*/train_log.csv",
+      "Advanced-MPLight": "arterial4x4/train/advanced_mplight/*/train_log.csv",
+      "IPPO": "arterial4x4/train/ippo/*/train_log.csv",
+      "Com-MP": "arterial4x4/train/com_mp/*/train_log.csv",
+      "HAPLight-RL": "arterial4x4/train/haplight/*/train_log.csv"
+    }
+  }
+}

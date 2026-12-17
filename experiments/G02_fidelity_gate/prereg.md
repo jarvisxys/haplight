@@ -1,7 +1,7 @@
-# G02 — Baseline fidelity gate on RESCO (pre-registration DRAFT)
+# G02 — Baseline fidelity gate on RESCO (pre-registration)
 
-Status: DRAFT, not tagged. It becomes `prereg.md` and is tagged `prereg-G02` when the runner
-exists and has passed a smoke run. Planned launch: on the server after E5 finishes.
+Status: pre-registered 2026-12-17, tag `prereg-G02`, before any G02 training run. Runs on
+the college server (code snapshot recorded in every run).
 Plan reference: "Fidelity gate (must pass before any baseline enters a table)", item 1.
 
 ## Question
@@ -56,11 +56,21 @@ approximate because they are read off a figure.
    first 5 iterations (the curve moves). Com-MP is exempt from this check if its actor-valid
    fraction is below 5 % (decision 0011), and that fraction is reported.
 2. **Ranking.** Let r = median over the 20 evaluation files of the method's delay divided by
-   MaxPressure's delay on the same file. The method passes if r ≤ r_pub + 0.15. A file on
-   which the method ends in deadlock or with unserved demand (decision 0014 definitions)
-   counts as r = +∞ for that file, because its delay covers only the trips that got through.
-   A file on which MaxPressure itself fails either way is dropped for every method and
-   reported. Throughput and both end-state counts are reported beside every ratio.
+   MaxPressure's delay on the same file. The method passes if r ≤ r_pub + 0.15. Delay covers
+   completed trips only, so a file counts as r = +∞ for the method when (decision 0014
+   definitions):
+   - the method ends in deadlock;
+   - it completes fewer than 95 % of MaxPressure's trips on that file (**stranded
+     demand**, `gate.json` `min_tp_fraction`); or
+   - it leaves demand unserved on a file where MaxPressure serves all of it.
+
+   A file on which MaxPressure deadlocks is dropped for every method and reported. A file
+   on which MaxPressure leaves demand unserved is kept. RESCO arterial4x4 is oversaturated
+   under these signal rules, and every controller leaves demand uninserted there; the
+   throughput condition compares the methods on those files. Throughput, vehicles in the
+   network at the end, and the deadlock, unserved (method and MaxPressure) and stranded
+   counts are reported beside every ratio. Both refinements were made after the smoke run
+   below, before tagging.
 3. A method passes the gate if it passes 1 and 2 on both maps.
 4. Failure leads to a diagnosis and a fix of the port, and the gate is re-run for that
    method, with the fix in a decision record. A method that still fails is dropped from the
@@ -77,13 +87,56 @@ constants in `gate.json` (r_pub, tolerance, learning windows, Com-MP exemption).
 `make_jobs.py --iterations N --cas-overlay <E5 choice>` writes `jobs_train.tsv` (14 runs: 7
 learned methods x 2 maps, seed 0), `jobs_eval.tsv` (2 runs, after training) and the
 manifest. Both arguments are required, so the job list cannot exist before the E5 record.
+`run_all.sh <parallel>` runs the training queue and then the two evaluation jobs in one
+server session (7 training jobs at a time, 8 environments each).
 
-## Not decided yet (to settle before tagging)
+## Settled before tagging (2026-12-17)
 
-- Whether to also run RESCO's own fixed-time plan (signal.yaml `fixed_timings`) as a
-  reference column.
-- Iteration budget: the plan's max(40, 2.5 × post-fix knee). It is set from the E5 learning
-  curves before tagging.
+- **Fixed-time reference.** RESCO's own fixed-time plan (`signal.yaml` `fixed_timings`) is
+  not ported. The study's FixedTime controller (demand-designed plan, co-primary baseline in
+  every table) is a default column of every `evaluate_policy` run, so it is evaluated on the
+  same 20 held-out files and reported beside the ratios, not gated (rule 5). SUMO's own
+  static program is reported in the pre-launch checks below (91.5 s on file 1301).
+- **Iteration budget: 42** (decision 0020 section 3: max(40, ceil(2.5 x 16.5))). The CAS
+  operating point is **C = 6** (`experiments/E05_cas_grid/cas_c6.yaml`; confirmed by the
+  42-iteration re-check, 0020 section 4). Job lists: `make_jobs.py --iterations 42
+  --cas-overlay experiments/E05_cas_grid/cas_c6.yaml`.
+- A training run stopped by train.py's eta = 0 trend guard (exit 3, after iteration 40)
+  keeps its last checkpoint, which is evaluated as is, as in E5r (decision 0020).
+
+## Smoke run (2026-12-17, laptop, before tagging)
+
+All 14 training jobs at 1 iteration and 2 environments, then both evaluation jobs on
+files 1301-1302 (`D:\haplight-data\runs\G02_smoke`). Every job exited 0. HAPLight-RL's
+training start (48 reference episodes, a random-policy control, a reward check) takes about
+15 min with 2 environments. Its reward-to-queue-change correlation is +0.03 (grid4x4) and
+-0.03 (arterial4x4), against -0.06 to -0.12 on S1/S2 (E05k), so the reward is a weak
+per-step queue signal everywhere. The random-policy return is well below GreedyHAP's (grid
+-57 vs -27.5; arterial -475 vs -385), so there is room to learn. On arterial4x4 the CAS
+leaves 3.1 actions on average, and 27 % of decisions have one.
+
+**Finding that changed rule 2.** On grid4x4 after one iteration, PressLight, CoLight and
+Advanced-MPLight completed about 600 of about 1,500 trips, with about 920 vehicles still in
+the network at the end. Neither decision-0014 end state fired: trips kept completing and
+insertion kept up. Their delay over completed trips (16-25 s) was below MaxPressure's
+(46 s), so rule 2 as drafted would have passed them. The stranded-demand condition (rule
+2) closes this; `tests/test_g02_analysis.py::test_stranded_demand_counts_as_failed`.
+
+**Second finding: arterial4x4 is oversaturated.** On files 1301-1302 every controller
+ended with demand still waiting to enter: MaxPressure about 450 of about 2,480 vehicles
+(1,774-1,805 trips completed), Com-MP about 400, CABP about 490, FixedTime about 1,300. The
+draft dropped every file on which MaxPressure left demand unserved, which would have
+emptied the arterial gate. Rule 2 now drops only files on which MaxPressure deadlocks, and
+fails a method for unserved demand only where MaxPressure has none
+(`test_anchor_unserved_files_are_kept`). RESCO's own MP delay on this map (≈ 820 s) also
+indicates heavy congestion. With the final rule the smoke output gives: every 1-iteration
+learned policy except Com-MP at +∞ (stranded or deadlocked), Com-MP at r = 0.93 (grid) and
+0.87 (arterial). Com-MP's actor-valid fraction is about 4 %, so it acts mostly through its
+MP constituent.
+
+The decentralised baselines (MPLight, PressLight, Advanced-MPLight) build the shared
+policy with `n_neighbours = 0`. Torch warns about the zero-width neighbour layer, which
+outputs a constant by design.
 
 ## Pre-launch checks on RESCO grid4x4 (2026-12-15, held-out route file 1301, seed 0, η = 0)
 
