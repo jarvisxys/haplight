@@ -1,0 +1,6 @@
+# E1 equal tuning grid (prereg_DRAFT.md, plan): one of 4 (lr, entropy) settings, applied to
+# every learned method alike (all read rl.ppo; Com-MP too, decision 0011).
+rl:
+  ppo:
+    lr: 1.0e-4
+    entropy_coef: 0.003

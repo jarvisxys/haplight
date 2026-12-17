@@ -28,8 +28,11 @@ AQL is reported beside ATT (author, 2026-12-15).
   - Ours: HAPLight-RL with the CAS at E5's operating point (γ = 0, C = 6, decision 0020; confirmed by the 42-iteration re-check, 0020 section 4).
     The unconstrained policy is an E5/H4 ablation, not an E1 column.
 - **Training:** every learned method, ours included, gets the equal tuning grid
-  (learning rate {1, 3} × 10⁻⁴ × entropy {0.01, 0.003}) on S1, selected on validation seeds
-  100–119; iteration budget max(40, 2.5 × post-fix knee) = **42** (knee 16.5, decision 0020);
+  (learning rate {1, 3} × 10⁻⁴ × entropy {0.01, 0.003}; overlays `tune_*.yaml`) on S1 with
+  training seed 100 (no main run uses it), selected per method on validation seeds 100–119
+  at η = 0.6 by the lowest median ATT, a deadlocked or stranded episode counting as +∞; ties
+  go to the config default (3 × 10⁻⁴, 0.01) (`make_jobs.py tune` / `select`). The selected
+  setting is used on S1–S3; iteration budget max(40, 2.5 × post-fix knee) = **42** (knee 16.5, decision 0020);
   training η ~ U[0, 0.6]; training seeds `evaluation.seeds` (0–4; decision 0021, about 40 h
   of server time). The unconstrained policy (`--action-set none`) is trained on S1–S3 with
   seeds 0–2 at the same budget and selected hyperparameters, for E4 only (0021).
@@ -67,8 +70,9 @@ Per scenario, primary cell η = 0.6:
   improvement is ≥ MPE.
 - **H2b (vs each learned baseline that passed G02):** HAPLight-RL is better (Holm-adjusted
   one-sided Wilcoxon, no MPE requirement).
-- **Family:** one Holm family per (scenario, metric), containing every comparison of
-  HAPLight-RL in that scenario and metric. Effect size: matched-pairs rank-biserial.
+- **Family:** one Holm family per (scenario, η, metric), containing every comparison of
+  HAPLight-RL in that cell and metric: every other column of the table, classical and
+  learned, not only the hypothesis comparators (the conservative reading). Effect size: matched-pairs rank-biserial.
   Interval: hierarchical BCa bootstrap of the median relative difference (training seeds,
   then test seeds within; `evaluation.bootstrap_resamples`).
 - **Deadlocked or stranded episodes in ATT/AQL tests:** a method's episode that ends in
@@ -99,5 +103,7 @@ BCa CIs for every comparison of HAPLight-RL.
 5. ~~Primary η~~: 0.6 (0021 item 3).
 6. ~~Worst-rank rule shared with G02~~ (G02 prereg rule 2; E1 above).
 7. ~~Stranded demand~~: adopted (0021 item 4).
-8. Implement before the tag: the stranded-demand rank in the E1 analysis script, the
-   training-budget check, and the S3 `min_green_s` 20 overlay; job lists after G02.
+8. ~~Implement~~: `analysis.py` (tests, worst rank incl. stranded, safety, budget check,
+   S3 min-green table; `tests/test_e01_analysis.py`), `make_jobs.py` (tune / select / main),
+   overlays; trainers accept `--scenario s3`. Before the tag: a laptop smoke of S3 training
+   and of the evaluation command; job lists after G02.

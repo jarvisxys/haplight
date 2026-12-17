@@ -50,7 +50,7 @@ from src.policy import HAPLightPolicy, movement_index_phases  # noqa: E402
 from src.ppo import PPOTrainer, Step, Trajectory, select_action  # noqa: E402
 from src.safety_filter import SafetyFilter, calibrate_threshold  # noqa: E402
 
-SCENARIO_NET = {"s1_arterial": "arterial5", "s2_grid": "grid4x4"}
+SCENARIO_NET = {"s1_arterial": "arterial5", "s2_grid": "grid4x4", "s3_bengaluru": "omr4"}
 ACTION_SETS = ("filter", "cas", "none")
 
 
@@ -461,7 +461,7 @@ def main() -> int:
     ap.add_argument("--config", default="configs/default.yaml")
     ap.add_argument("--override", action="append", default=[], metavar="YAML",
                      help="experiment overlay deep-merged over --config (repeatable, in order)")
-    ap.add_argument("--scenario", choices=["s1", "s2"], default="s1")
+    ap.add_argument("--scenario", choices=["s1", "s2", "s3"], default="s1")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--net-dir", default=None,
                     help="net directory instead of the scenario's nets/<name> (benchmark nets, G02)")
@@ -490,7 +490,7 @@ def main() -> int:
     args = ap.parse_args()
 
     cfg = load_config(args.config, args.override)
-    scenario_key = {"s1": "s1_arterial", "s2": "s2_grid"}[args.scenario]
+    scenario_key = {"s1": "s1_arterial", "s2": "s2_grid", "s3": "s3_bengaluru"}[args.scenario]
     net_name = SCENARIO_NET[scenario_key]
     net_dir = Path(args.net_dir) if args.net_dir else Path("nets") / net_name
 

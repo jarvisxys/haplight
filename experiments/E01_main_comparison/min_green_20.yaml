@@ -1,0 +1,4 @@
+# E1 report-only sensitivity (decision 0021 item 5): S3 classical controllers at a 20 s
+# minimum green instead of 10 s. Not used for any primary comparison.
+signal:
+  min_green_s: 20.0
