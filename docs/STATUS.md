@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-17 (C = 6 confirmed (0020 sec. 4); G02 running on the server; delegated decisions 0021)
+Last updated: 2026-12-17 (G02 processes killed on the server at 11:19 IST, cause unknown; waiting for the author before resuming)
 
 ## Where things stand
 - v3 plan approved: `docs/plan/HAPLight_v3_Research_Plan.pdf`.
@@ -450,6 +450,18 @@ Last updated: 2026-12-17 (C = 6 confirmed (0020 sec. 4); G02 running on the serv
   7 at a time x 8 envs, then 2 eval jobs), outputs `runs/G02`. Started 10:01 IST. Watcher:
   scratchpad `srv/g02_wait.sh`. When done: `pull.sh G02`, copy `manifest.json` to the run
   root, `analysis.py <root>/manifest.json --out <root>/gate`, decision record.
+
+## G02 interrupted (2026-12-17, 11:19 IST)
+- Every HAPLight process on the server (screen session `haplight_g02` and all 8 training
+  jobs) stopped at about 11:19 IST, with no exit line in any log. The server was not
+  rebooted, Slurm is not in use (its node is down), and another user's long-running tmux
+  session survived. Cause unknown (possibly an administrator on the shared machine).
+- State at the kill: grid4x4 Com-MP finished (42 it); grid4x4 MPLight/PressLight/CoLight/
+  Advanced-MPLight 18-19 it, IPPO 16, HAPLight-RL 11; arterial4x4 MPLight 10; others not
+  started. Checkpoints are saved every iteration, so the trainers' `--resume` continues them.
+- The watcher missed it: `grep -c` exits 1 when the count is 0, and the loop took that as a
+  failed ssh. Fix for future watchers: `grep -c ... || true`.
+- **Waiting for the author** before relaunching on the shared server.
 
 ## Delegated decisions (2026-12-17) -- decision 0021
 Author: "go with the best decisions for the research paper". Decided:
