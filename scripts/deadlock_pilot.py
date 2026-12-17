@@ -22,6 +22,13 @@ byte-for-byte against the production route file.
 Pilot seeds must be disjoint from E4's confirmatory seeds; pilot data is never
 used in a confirmatory test (experiments/E04_deadlock_power/pilot.md).
 
+E4 (decision 0021) runs the same episode code with --eta 0.6, the E1 CAS overlay
+(--override) and two learned drivers: "HAPLight-RL" (the policy under the CAS) and
+"HAPLight-RL-unconstrained" (g_min mask only). Each takes a list of checkpoints, one
+per training seed; the k-th entry of --seeds uses checkpoint k mod len(list), so every
+method is paired on the same demand seed. The pilot's defaults (eta 0, classical drivers,
+no overlay) are unchanged.
+
 Usage
 -----
   uv run python -m scripts.deadlock_pilot --workers 6 --out results/diagnostics/d05_deadlock_pilot
@@ -57,6 +64,7 @@ from src.hap import Fleet, greedy_phase
 
 SCENARIO = {"s1": ("s1_arterial", "arterial5"), "s2": ("s2_grid", "grid4x4"), "s3": ("s3_omr", "omr4")}
 DRIVERS = ["FixedTime", "MaxPressure", "GreedyHAP", "GreedyHAP-SA", "CABP"]
+LEARNED = ["HAPLight-RL", "HAPLight-RL-unconstrained"]  # E4 (decision 0021); need checkpoints
 THETAS = [0.05, 0.10, 0.15, 0.20, 0.30]
 PACKAGES = ["eclipse-sumo", "libsumo", "numpy", "pandas", "pyarrow"]
 
@@ -92,7 +100,18 @@ def build_level(scenario: str, token: str, cfg: dict, config_path: Path, out_net
     return dest / name, scale
 
 
-def _make_controller(driver: str, env, cfg: dict, fleet: Fleet, net_dir: str):
+def _make_controller(driver: str, env, cfg: dict, fleet: Fleet, net_dir: str, checkpoint: str | None = None):
+    if driver in LEARNED:
+        import torch
+
+        from scripts.evaluate_policy import HAPLightRLController
+        from src.policy import HAPLightPolicy
+
+        policy = HAPLightPolicy(cfg)
+        policy.load_state_dict(torch.load(checkpoint, map_location="cpu")["policy"])
+        policy.eval()
+        return HAPLightRLController(env, policy, float("nan"), use_filter=False,
+                                    use_cas=(driver == "HAPLight-RL"))
     if driver == "FixedTime":
         return FixedTime(env, cfg, fleet, net_dir=net_dir)
     if driver == "MaxPressure":
@@ -106,11 +125,12 @@ def _make_controller(driver: str, env, cfg: dict, fleet: Fleet, net_dir: str):
     raise ValueError(driver)
 
 
-def run_episode(scenario: str, token: str, net_dir: str, seed: int, driver: str, cfg: dict) -> dict:
+def run_episode(scenario: str, token: str, net_dir: str, seed: int, driver: str, cfg: dict,
+                eta: float = 0.0, checkpoint: str | None = None) -> dict:
     fleet = Fleet.from_config(cfg)
     _, _, with_incident = parse_condition(token)
     incident = dict(cfg["stress"]["incident"], edge="auto") if with_incident else None
-    env = HAPLightEnv(net_dir, cfg, fleet, seed=seed, eta=0.0, estimator="area",
+    env = HAPLightEnv(net_dir, cfg, fleet, seed=seed, eta=eta, estimator="area",
                       in_edge_counts=(driver == "CABP"), incident=incident, measure_spillback=True)
     theta_cfg = float(cfg["hap"]["storage_aware_theta"])
     engaged = {t: 0 for t in THETAS}
@@ -119,7 +139,7 @@ def run_episode(scenario: str, token: str, net_dir: str, seed: int, driver: str,
     try:
         obs = env.reset()
         info = env.info
-        ctrl = _make_controller(driver, env, cfg, fleet, net_dir)
+        ctrl = _make_controller(driver, env, cfg, fleet, net_dir, checkpoint)
         ctrl.reset()
         truncated = False
         while not truncated:
@@ -158,7 +178,8 @@ def run_episode(scenario: str, token: str, net_dir: str, seed: int, driver: str,
     arrivals = np.sort(np.array([t["arrive"] for t in trips], dtype=float))
     last = float(arrivals[-1]) if arrivals.size else float("nan")
     gaps = np.diff(np.concatenate([arrivals, [sim_end]])) if arrivals.size else np.array([sim_end])
-    row = {"scenario": scenario, "condition": token, "seed": seed, "driver": driver,
+    row = {"scenario": scenario, "condition": token, "seed": seed, "driver": driver, "eta": eta,
+           "checkpoint": checkpoint or "",
            "att": m["att"], "aql": m["aql"], "aql_veh": m["aql_veh"], "tp": m["tp"],
            "n_completed": len(trips), "gridlock": gridlock, "sim_end_s": sim_end,
            "last_arrival_s": last, "max_arrival_gap_s": float(gaps.max()),
@@ -188,7 +209,13 @@ def main() -> int:
     ap.add_argument("--seeds", type=int, nargs="+", default=list(range(7000, 7006)))
     ap.add_argument("--conditions", nargs="+",
                     default=["vc0.95", "vc1.05", "vc1.20", "vc1.35", "vc0.85+surge", "vc1.05+surge"])
-    ap.add_argument("--drivers", nargs="+", choices=DRIVERS, default=DRIVERS)
+    ap.add_argument("--drivers", nargs="+", choices=DRIVERS + LEARNED, default=DRIVERS)
+    ap.add_argument("--eta", type=float, default=0.0, help="sensing noise (E4: 0.6, decision 0021)")
+    ap.add_argument("--override", action="append", default=[], metavar="YAML",
+                    help="config overlay (E4: the E1 CAS overlay), repeatable")
+    ap.add_argument("--checkpoints-cas", nargs="+", default=[], help="HAPLight-RL checkpoints, one per training seed")
+    ap.add_argument("--checkpoints-unconstrained", nargs="+", default=[],
+                    help="HAPLight-RL-unconstrained checkpoints, one per training seed")
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
@@ -196,7 +223,11 @@ def main() -> int:
         parse_condition(tok)
 
     cfg_path = ROOT / args.config
-    cfg = load_config(cfg_path, [])
+    cfg = load_config(cfg_path, args.override)
+    ckpts = {"HAPLight-RL": args.checkpoints_cas, "HAPLight-RL-unconstrained": args.checkpoints_unconstrained}
+    for d in args.drivers:
+        if d in LEARNED and not ckpts[d]:
+            raise SystemExit(f"driver {d} needs --checkpoints-{'cas' if d == 'HAPLight-RL' else 'unconstrained'}")
     if float(cfg["hap"]["storage_aware_theta"]) not in THETAS:
         raise SystemExit("hap.storage_aware_theta must be one of THETAS for the disagreement count")
     out = Path(args.out)
@@ -222,7 +253,7 @@ def main() -> int:
         "script": "scripts/deadlock_pilot.py",
         "started_utc": dt.datetime.now(dt.UTC).isoformat(timespec="seconds"),
         "revision": _revision(), "config_sha256": hashlib.sha256(cfg_path.read_bytes()).hexdigest(),
-        "args": vars(args), "provenance": provenance(cfg_path, []),
+        "args": vars(args), "provenance": provenance(cfg_path, args.override),
         "levels": {f"{k[0]}_{k[1]}": {"net_dir": v[0], "scale": v[1]} for k, v in levels.items()},
         "vc085_routes_identical_to_production": route_check,
         "surge": cfg["demand"]["surge"], "incident": cfg.get("stress", {}).get("incident"),
@@ -234,8 +265,11 @@ def main() -> int:
     }
     (out / "manifest.json").write_text(json.dumps(manifest, indent=2))
 
-    jobs = [(sc, tok, levels[(sc, tok)][0], seed, d, cfg) for sc in args.scenarios for tok in args.conditions
-            for seed in args.seeds for d in args.drivers]
+    def ck(d: str, k: int) -> str | None:
+        return ckpts[d][k % len(ckpts[d])] if d in LEARNED else None
+
+    jobs = [(sc, tok, levels[(sc, tok)][0], seed, d, cfg, args.eta, ck(d, k)) for sc in args.scenarios
+            for tok in args.conditions for k, seed in enumerate(args.seeds) for d in args.drivers]
     print(f"{len(jobs)} episodes, {args.workers} workers -> {out}", flush=True)
     t0 = time.time()
     ctx = mp.get_context("spawn")

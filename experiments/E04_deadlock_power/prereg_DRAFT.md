@@ -37,8 +37,20 @@ and n is set by the Wilson bound instead: n = 100, decision 0021.) Script:
 ## Design (proposed)
 
 - Scenarios S1, S2, S3, protected nets, eta 0.6 (0021 item 8).
-- Cells: v/c 0.95, 1.05 and a surge (plan). The pilots added no "high stress" cell (0016,
-  0018).
+- Cells: v/c 0.95, 1.05 and the surge cell v/c 1.05 + the 15-min surge (`vc1.05+surge`;
+  the config's surge test level `demand.scale_surge` is v/c ≈ 1.05). The pilots added no
+  "high stress" cell (0016, 0018). 9 cells, n = 100 (seeds 9000-9099), 7 methods: 6,300
+  episodes.
+- Runner: `scripts/deadlock_pilot.py` (the pilots' episode code) with `--eta 0.6`, the E1
+  CAS overlay, and the learned drivers `HAPLight-RL` / `HAPLight-RL-unconstrained`, which
+  load E1's checkpoints (seed k uses checkpoint k mod 5 for the CAS policy, k mod 3 for the
+  unconstrained one). One run per scenario: `make_jobs.py` -> `jobs.tsv`. Analysis:
+  `analysis.py <E4 root> --e1 <E1 root>` (`tests/test_e04_analysis.py`).
+- Smoke (2026-12-17, laptop, `D:\haplight-data\runs\E04_smoke`): S3, `vc0.95` and
+  `vc1.05+surge`, 2 seeds, GreedyHAP-SA and both learned drivers with the 1-iteration E1
+  smoke checkpoints: all 12 episodes ran, no deadlock. The untrained unconstrained policy
+  already engaged the storage barrier in 17-21 % of decisions, against about 1 % for the CAS
+  policy and GreedyHAP-SA.
 - Methods (paired on seed): FixedTime (peak, co-primary), MaxPressure, GreedyHAP,
   GreedyHAP-SA (storage-aware, the H6 method), CABP (finite-storage baseline), HAPLight-RL
   (CAS at E5's operating point), and HAPLight-RL unconstrained (7th method, 0021 item 6:
