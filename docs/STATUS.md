@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-17 19:10 (G02 killed a second time at ~19:00; server use paused, author to decide)
+Last updated: 2026-12-17 19:35 (G02 waits for the shared user6 account to be free, then resumes automatically)
 
 ## Where things stand
 - v3 plan approved: `docs/plan/HAPLight_v3_Research_Plan.pdf`.
@@ -471,6 +471,14 @@ Last updated: 2026-12-17 19:10 (G02 killed a second time at ~19:00; server use p
   are not HAPLight's), so another user of user6 is probably ending the jobs. **Server use is
   paused** until the author decides. Checkpoints after the resume: grid4x4 CoLight at 27
   iterations (others similar); nothing else lost.
+- **Author (19:25):** user6 is shared by 2-3 students; resume when the account is free. Files
+  checked at 19:28: all intact (14 GB; code snapshots, RESCO data, E5 outputs, 8 G02
+  checkpoints). A VS Code server of another user of the account started ~18:58.
+- Watcher `srv/g02_free_resume.sh` (scratchpad): "free" = no interactive user6 login, no
+  vscode-server, no other user6 process above 5 % CPU, on 2 checks 10 min apart (log
+  `/tmp/g02_free.log` in WSL). Then it rebuilds `runs/g02_resume_jobs.tsv` from the latest
+  checkpoints, starts `haplight_g02r` (4 at a time, then the evals) and checks every
+  10 min. If the jobs die again it stops and reports; it does not restart by itself.
 
 ## Delegated decisions (2026-12-17) -- decision 0021
 Author: "go with the best decisions for the research paper". Decided:
