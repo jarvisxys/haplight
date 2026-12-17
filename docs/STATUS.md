@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-17 (C = 6 confirmed (0020 sec. 4); G02 pre-registered and running on the server)
+Last updated: 2026-12-17 (C = 6 confirmed (0020 sec. 4); G02 running on the server; delegated decisions 0021)
 
 ## Where things stand
 - v3 plan approved: `docs/plan/HAPLight_v3_Research_Plan.pdf`.
@@ -398,9 +398,7 @@ Last updated: 2026-12-17 (C = 6 confirmed (0020 sec. 4); G02 pre-registered and 
 - **E3 YOLO arm** (author): `sensing.kernel: empirical_yolov11x` (values in
   `sensing.empirical_yolov11x`, copied by `apply_uvh26_kernel.py --key`); E3 draft now has
   3 kernels, 16 conditions; synthetic and RT-DETR families primary, YOLO secondary.
-- **Still open for the author:** S3 baseline switching (min green / decision interval), eta
-  primary in E1, 7th method in E4, E4 n (proposal 100 per cell), CAS full-link caveat,
-  gamma > 0, sum alpha = 1 wording.
+- ~~Still open for the author~~: all decided in 0021 (2026-12-17).
 - **Next:** E5r finishing on the server -> analysis + operating-point decision -> G02 -> E1
   prereg.
 
@@ -452,6 +450,20 @@ Last updated: 2026-12-17 (C = 6 confirmed (0020 sec. 4); G02 pre-registered and 
   7 at a time x 8 envs, then 2 eval jobs), outputs `runs/G02`. Started 10:01 IST. Watcher:
   scratchpad `srv/g02_wait.sh`. When done: `pull.sh G02`, copy `manifest.json` to the run
   root, `analysis.py <root>/manifest.json --out <root>/gate`, decision record.
+
+## Delegated decisions (2026-12-17) -- decision 0021
+Author: "go with the best decisions for the research paper". Decided:
+- E1: budget stays 42 (+ tail-slope under-training check); training seeds 0-4 (~395
+  job-hours, ~40 h server); η = 0.6 primary, η = 0 secondary; stranded episodes (TP < 95 %
+  of MP's) take the worst rank; S3 switching: no change + report-only classical run at
+  min green 20 s.
+- E4: unconstrained policy joins as 7th method (trained with E1, seeds 0-2); n = 100 per
+  cell and method; η = 0.6 only; spillback descriptive.
+- Theory wording: theorem for γ = 0 only (γ > 0 a remark); Λ with Σα = 1, claim "stable on
+  int Λ", not "throughput-optimal", unless Varaiya's argument is checked; CAS full-link
+  caveat stated, no design change.
+- **Still to implement before the E1 tag:** stranded-demand rank in the E1 analysis,
+  training-budget check, S3 min-green-20 overlay; E1 job lists after G02.
 
 ## Next steps (plan Sec. 15)
 1. ~~Fix the stale first observation after `reset()` under libsumo~~ (done 2026-11-04).

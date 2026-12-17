@@ -28,20 +28,21 @@ test with deadlock events independent within a pair, it is not:
 
 (Connor's approximation gives n = 287.) Positive correlation within a pair (both methods
 deadlock on the same hard seed) leaves fewer discordant pairs at the same rate difference
-and raises power. The pilot estimates that correlation. **Proposal:** n = max(300, the
-pilot-based n for power 0.8), with the calculation shown in the decision record. Script:
+and raises power. The pilot estimates that correlation. (Superseded: the pilots found no
+deadlock in 810 episodes (0016, 0018), so deadlock rates are not compared (framing A, 0019)
+and n is set by the Wilson bound instead: n = 100, decision 0021.) Script:
 `experiments/E04_deadlock_power/power.py --pilot <D05 episodes.csv>` (tests
 `tests/test_e04_power.py`).
 
 ## Design (proposed)
 
-- Scenarios S1, S2, S3, protected nets, eta 0.6 ⟨and eta 0: open item⟩.
+- Scenarios S1, S2, S3, protected nets, eta 0.6 (0021 item 8).
 - Cells: v/c 0.95, 1.05 and a surge (plan). The pilots added no "high stress" cell (0016,
   0018).
 - Methods (paired on seed): FixedTime (peak, co-primary), MaxPressure, GreedyHAP,
   GreedyHAP-SA (storage-aware, the H6 method), CABP (finite-storage baseline), HAPLight-RL
-  (CAS at E5's operating point) ⟨and HAPLight-RL unconstrained, needed for H4's
-  "CAS lowers deadlock": open item, a 7th method⟩.
+  (CAS at E5's operating point), and HAPLight-RL unconstrained (7th method, 0021 item 6:
+  trained with E1, seeds 0-2, `--action-set none`; reported descriptively).
 - Seeds from 9000 (used by no other experiment).
 - Outcome per episode: deadlock (decision 0014), unserved demand reported separately,
   ATT/AQL for the cost side, the storage barrier's activation rate, and the spillback share
@@ -64,10 +65,10 @@ pilot-based n for power 0.8), with the calculation shown in the decision record.
 
 ## Open items
 
-1. ~~Cells from the pilot~~ (0016, 0018: plan cells only). n: no longer set by McNemar
-   power. Proposal: n from the Wilson bound wanted per cell (n = 100 gives 3.7 %, pooled
-   over the 9 cells 0.43 %). The spillback share is descriptive (0019), so it sets no n.
-2. eta 0.6 only, or both eta.
-3. Whether the unconstrained policy joins as a 7th method (needed for H4's stress claim).
+1. ~~n~~: 100 episodes per cell and method (0021 item 7; Wilson 3.7 % per cell, 0.43 %
+   pooled over 9 cells). ~~Cells~~: plan cells only (0016, 0018).
+2. ~~eta~~: 0.6 only (0021 item 8).
+3. ~~7th method~~: the unconstrained policy joins (0021 item 6).
 4. theta: kept at `hap.storage_aware_theta` unless the pilot's activation rates call for a
    change, which then goes through a decision record before the tag.
+5. ~~Spillback test~~: descriptive only (0019, confirmed in 0021 item 9).
