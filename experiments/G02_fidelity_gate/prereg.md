@@ -215,3 +215,20 @@ RESCO's own pressure definition would give about 42.5 s).
 - With homogeneous traffic GreedyHAP still differs from MP through the area estimator (HAP
   uses x̂ from occupied area / ā, MP uses counts), not only through μ: 57.2 vs 46.4 s on file
   1302. The anchors' description above now says so.
+
+## Run log
+
+- 2026-12-17 10:01 IST: started on the server (snapshot d213e71, `run_all.sh 7`).
+- 2026-12-17 ~11:19 IST: every process of the run stopped without an exit line. There was
+  no reboot, and the cause is unknown (shared machine). Finished by then: grid4x4 Com-MP (42 iterations).
+  Interrupted: grid4x4 MPLight, PressLight, CoLight, Advanced-MPLight (18-19 iterations),
+  IPPO (16), HAPLight-RL (11); arterial4x4 MPLight (10). Each checkpoint matched its log's
+  last iteration.
+- 2026-12-17 18:35 IST (author: resume with a lighter load): interrupted runs continue from
+  their checkpoints with the trainers' `--resume` (same run folder, log appended; the
+  optimiser state is restored, the random-number streams are not, so a resumed run is not
+  bit-identical to an uninterrupted one). The other runs start fresh. Same snapshot, 4
+  training jobs at a time, then the two evaluations (session `haplight_g02r`; job list
+  `runs/g02_resume_jobs.tsv`; interrupted logs kept as `*.log.killed-20261217`). No rule
+  or setting changed.
+

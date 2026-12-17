@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-17 (G02 processes killed on the server at 11:19 IST, cause unknown; waiting for the author before resuming)
+Last updated: 2026-12-17 evening (G02 resumed at 4 parallel after the 11:19 kill; E1 tooling ready)
 
 ## Where things stand
 - v3 plan approved: `docs/plan/HAPLight_v3_Research_Plan.pdf`.
@@ -461,7 +461,10 @@ Last updated: 2026-12-17 (G02 processes killed on the server at 11:19 IST, cause
   started. Checkpoints are saved every iteration, so the trainers' `--resume` continues them.
 - The watcher missed it: `grep -c` exits 1 when the count is 0, and the loop took that as a
   failed ssh. Fix for future watchers: `grep -c ... || true`.
-- **Waiting for the author** before relaunching on the shared server.
+- **Resumed 18:35 IST** (author: resume, lighter): session `haplight_g02r`, snapshot d213e71,
+  4 training jobs at a time from the checkpoints (`--resume`), then the 2 evaluations; run
+  log in `experiments/G02_fidelity_gate/prereg.md`. Watcher: scratchpad `srv/g02r_wait.sh`
+  (alive check every 30 min). When done: `pull.sh G02`, then the analysis as above.
 
 ## Delegated decisions (2026-12-17) -- decision 0021
 Author: "go with the best decisions for the research paper". Decided:
