@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-16 (night: E5r done, C = 6 and budget 42 (0020); 42-iteration re-check E05k running on the server)
+Last updated: 2026-12-17 (re-check done: C = 6 confirmed, budget 42 (0020 section 4); next G02)
 
 ## Where things stand
 - v3 plan approved: `docs/plan/HAPLight_v3_Research_Plan.pdf`.
@@ -425,6 +425,17 @@ Last updated: 2026-12-16 (night: E5r done, C = 6 and budget 42 (0020); 42-iterat
   the checkpoint with the job's eval command, as for E5r: `srv/e05r_eval_start.sh` pattern).
 - Then: G02 job list (`make_jobs.py --iterations 42 --cas-overlay <C>`), RESCO data to the
   server, tag, run; E1 prereg (open: training seeds 5 vs 3, eta primary).
+
+## Re-check outcome (2026-12-17) -- decision 0020 section 4
+- 24 runs (C = 3/6/12/50, 42 iterations) all exit 0, no guard stops; pulled to
+  `D:\haplight-data\runs\server\E05k`, report `e05k_report.json`.
+- Scores: C = 3 +2.57, C = 6 +4.37, C = 12 +5.87, C = 50 +6.95; all eligible, no RL
+  gridlock/deadlock. C = 50's lead (2.58 s) < MPE 5.94 s -> **C = 6 confirmed** for E1.
+  The score rises with C (S2 gap to GreedyHAP +10 s at C = 6, +31 s at C = 50); reported as
+  a sensitivity result.
+- Budget stays 42 (rule fixed on E5r). The re-check's C = 6 knee median is 20.5 (would mean
+  52); all tails flat. **Author option:** 52 iterations before the E1 tag (+24 % compute).
+- Server: E05k sessions ended; data pulled. Next: G02 at 42 iterations with C = 6.
 
 ## Next steps (plan Sec. 15)
 1. ~~Fix the stale first observation after `reset()` under libsumo~~ (done 2026-11-04).

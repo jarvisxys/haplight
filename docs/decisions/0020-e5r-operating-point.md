@@ -71,3 +71,44 @@ the training objective at η ~ U[0, 0.6]) of the chosen arm's 6 runs (S1, S2 x s
    iterations; this is reported and the budget goes to the author.
 
 All arms' knees are reported for context; only the chosen arm's set the budget.
+
+**Result (computed after commit 108736e).** Knees of the C = 6 runs (S1 seeds 0-2, S2 seeds
+0-2): 18, 17, 11, 16, 14, 21; median **16.5**, so the budget is max(40, ceil(41.25)) =
+**42 iterations**. No run is censored: every tail slope's 95 % CI includes zero. Other arms'
+median knees, for context only: C = 0: 0, C = 3: 16, C = 12: 22.5, C = 25: 20, C = 50: 22,
+none: 15.5.
+
+## 4. Re-check at 42 iterations (E5 amendments 2 and 3)
+
+Fresh 42-iteration runs of C = 3, 6, 12 and 50 (S1, S2 x training seeds 0-2; 24 runs,
+code snapshot 2010ac0, outputs `runs/E05k`, report `e05k_report.json`). All 24 exited 0;
+none hit the eta = 0 trend guard. Evaluated as E5r (validation seeds 100-119,
+η ∈ {0, 0.6}).
+
+| Arm | Score (s) | S1 η0 dFT/dGH | S1 η0.6 | S2 η0 | S2 η0.6 |
+|---|---|---|---|---|---|
+| C = 3 | +2.57 | +16.6 / +3.7 | +15.8 / +2.6 | +111.6 / +5.2 | +111.7 / +4.4 |
+| C = 6 | +4.37 | +19.8 / +4.4 | +17.5 / +4.7 | +116.3 / +10.5 | +117.7 / +9.3 |
+| C = 12 | +5.87 | +20.5 / +6.4 | +19.5 / +5.9 | +122.5 / +17.3 | +124.2 / +17.6 |
+| C = 50 | +6.95 | +22.7 / +7.6 | +20.5 / +7.0 | +138.3 / +30.9 | +137.4 / +30.6 |
+
+All four arms are eligible. No RL gridlock or deadlock in any cell. FixedTime has 18/60
+gridlocked episodes on S1, as in E5r. **Confirmation rule:** C = 50 has the best score, but
+its lead over C = 6 (2.58 s) is below the MPE (5.94 s), so **C = 6 is confirmed** as E1's
+operating point. C = 6 again beats FixedTime and GreedyHAP in every cell.
+
+The score rises with C in both E5r and the re-check. The gaps between neighbouring arms are
+within the MPE on the worst cell, but on S2 the gap to GreedyHAP grows from +10 s (C = 6)
+to +31 s (C = 50). The paper reports C = 6 as the pre-registered choice and the C trend as
+a sensitivity result. It does not claim that C = 6 is the best slack.
+
+**Budget sensitivity (reported, not a rule input).** The budget was fixed in section 3 from
+E5r, and amendment 2 re-checks C only. The same knee rule, applied to the re-check's C = 6
+runs over their first 40 iterations, gives knees 14, 33, 25, 18, 14, 23 (median 20.5, which
+would mean 52 iterations). No run is censored. Over all 42 iterations the median is 21.5.
+So the knee is noisy across training seeds (S1 seed 1: 17 in E5r, 33 here). The training
+curves are flat at the end of every C = 6 run: no tail slope has a CI above zero over
+iterations 30-39 or 32-41. That supports the plateau assumption behind 42. **E1 uses 42**
+by the pre-registered rule. The author may raise it to 52 (about 24 % more E1 training
+compute) before the E1 tag.
+

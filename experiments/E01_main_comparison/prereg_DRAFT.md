@@ -25,7 +25,7 @@ AQL is reported beside ATT (author, 2026-12-15).
     Com-MP. **A learned baseline enters a table only after it passes G02** (fidelity gate);
     one that fails is listed with its gate result. S3 trains only `baselines.learned_s3`
     (IPPO, MPLight, Advanced-MPLight, HAPLight-RL; declared a priori).
-  - Ours: HAPLight-RL with the CAS at E5's operating point (γ = 0, C = 6, decision 0020; final after the 42-iteration re-check, E5 amendment 2).
+  - Ours: HAPLight-RL with the CAS at E5's operating point (γ = 0, C = 6, decision 0020; confirmed by the 42-iteration re-check, 0020 section 4).
     The unconstrained policy is an E5/H4 ablation, not an E1 column.
 - **Training:** every learned method, ours included, gets the equal tuning grid
   (learning rate {1, 3} × 10⁻⁴ × entropy {0.01, 0.003}) on S1, selected on validation seeds
@@ -82,8 +82,9 @@ BCa CIs for every comparison of HAPLight-RL.
 
 ## Open before commit
 
-1. ~~E5 decision record~~: C = 6, budget 42 (0020); C is final once the re-check (E5
-   amendment 2, runs `E05k`) confirms it.
+1. ~~E5 decision record~~: C = 6, budget 42 (0020); C = 6 confirmed by the re-check (0020
+   section 4). Author option before the tag: budget 52 instead of 42 (the re-check's knee
+   median is 20.5; 0020 section 4).
 2. G02 outcome: which learned baselines pass the fidelity gate.
 3. Training seeds 5 vs 3 from a compute estimate on the server (load is shared).
 4. ~~Wire SOTL, Efficient-MP, Advanced-MP into `scripts/evaluate_policy.py`~~ (done,
