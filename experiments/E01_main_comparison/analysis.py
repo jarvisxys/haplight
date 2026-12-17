@@ -216,9 +216,12 @@ def budget_check(root: Path, scenario: str, logs: dict) -> pd.DataFrame:
             if len(hits) != 1:
                 raise FileNotFoundError(f"{g}: expected one match, found {len(hits)}")
             y = pd.read_csv(hits[0]).sort_values("iteration")["mean_return"].to_numpy(float)[-TAIL_ITERS:]
+            if y.size < 3:
+                slopes.append((float("nan"),) * 3)
+                continue
             ts = stats.theilslopes(y, np.arange(y.size))
             slopes.append((ts.slope, ts.low_slope, ts.high_slope))
-        slopes.sort()
+        slopes.sort(key=lambda t: (math.isnan(t[0]), t[0]))
         s, lo, hi = slopes[len(slopes) // 2]
         rows.append({"scenario": scenario, "method": method, "n_runs": len(slopes), "median_run_slope": s,
                      "ci_lo": lo, "ci_hi": hi, "possibly_undertrained": bool(lo > 0)})

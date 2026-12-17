@@ -560,6 +560,7 @@ def main() -> int:
         "paired_delta_vs_advanced_mplight": {str(eta): summary_vs_amp.get(eta, {}) for eta in args.etas},
         "gridlock_rate": {str(eta): gridlock_summary[eta] for eta in args.etas},
     }
+    out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(json.dumps(payload, indent=2))
     print(f"\nWrote {out_path}")
 

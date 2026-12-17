@@ -112,3 +112,11 @@ iterations 30-39 or 32-41. That supports the plateau assumption behind 42. **E1 
 by the pre-registered rule. The author may raise it to 52 (about 24 % more E1 training
 compute) before the E1 tag.
 
+**How often the policy has a choice (reported, from the re-check's training logs).** At C = 6 the
+CAS holds 1.25 phases on average late in training (iterations 32-41), and a single phase in
+86 % of decisions, on both S1 and S2. So the learned policy chooses in about 14 % of
+decisions and follows greedy HAP-SA otherwise. At C = 12 the singleton rate is 76 %; at
+C = 50, 59-61 % (mean set size 2.1). This fits the score rising with C, and the paper reports
+it beside the C trend. The E1 smoke on S3 gives the same picture at C = 6 (set size 1.20,
+singleton 86 % in iteration 0).
+

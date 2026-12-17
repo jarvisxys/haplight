@@ -105,5 +105,8 @@ BCa CIs for every comparison of HAPLight-RL.
 7. ~~Stranded demand~~: adopted (0021 item 4).
 8. ~~Implement~~: `analysis.py` (tests, worst rank incl. stranded, safety, budget check,
    S3 min-green table; `tests/test_e01_analysis.py`), `make_jobs.py` (tune / select / main),
-   overlays; trainers accept `--scenario s3`. Before the tag: a laptop smoke of S3 training
-   and of the evaluation command; job lists after G02.
+   overlays; trainers accept `--scenario s3`. ~~Smoke~~ (2026-12-17, laptop,
+   `D:\haplight-data\runs\E01_smoke`): the S3 training jobs (HAPLight-RL, unconstrained,
+   MPLight, Advanced-MPLight, IPPO; 1 iteration) and both S3 evaluation commands (test seeds
+   2000-2001) exit 0, and `analysis.py` runs on the output. `evaluate_policy.py` now creates
+   its output folder (the min-green run failed without it). Job lists after G02.
