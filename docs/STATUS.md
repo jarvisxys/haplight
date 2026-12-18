@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-19 01:10 (G02 running on the server; D08 done, outcome A; E7 registered)
+Last updated: 2026-12-19 01:20 (G02 running on the server; D08 done, outcome A; E7 registered; E5A/E9 ready)
 
 ## Where things stand
 - v3 plan approved: `docs/plan/HAPLight_v3_Research_Plan.pdf`.
@@ -537,6 +537,9 @@ Author: "go with the best decisions for the research paper". Decided:
   S1/S2 checkpoints; the seed-0 job of each source re-runs GreedyHAP and MaxPressure so the
   analysis can check they equal E1's S3 file exactly) and `analysis.py` (H7 Wilcoxon + Holm,
   retained fraction with the in-domain-gain condition, part B on E4's episodes), 5 tests.
+- **E5A smoke done:** nbr_off and dr_off train and checkpoint (`--quick --iterations 2`);
+  nbr_off's neighbour encoder has zero inputs, dr_off trains at eta 0. E5A waits only for
+  E1's `selected.json`.
 
 ## Next steps (plan Sec. 15)
 1. ~~Fix the stale first observation after `reset()` under libsumo~~ (done 2026-11-04).

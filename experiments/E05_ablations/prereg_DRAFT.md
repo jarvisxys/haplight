@@ -59,6 +59,14 @@ component made things worse; relative d / M(full).
 `make_jobs.py` (15 training jobs, 18 evaluations, manifest.json), `analysis.py`
 (`e05a_ablations.csv`), tests `tests/test_e05a_analysis.py`.
 
+Smoke (2026-12-19, laptop, `--quick --iterations 2`, S2, 2 environments): nbr_off and dr_off
+both train and checkpoint. nbr_off builds the neighbour encoder with zero inputs (its output
+is the bias alone, so the policy receives no neighbour information; the evaluation passes
+the same overlay so the network shapes match). dr_off draws η from U[0, 0], i.e. 0 in every
+training environment; the training-time GreedyHAP reference episodes keep η ~ U[0, 0.6]
+(a diagnostic only, not used in training). sa_off and csw0 change a config value read by
+code E1 already runs.
+
 ## Compute
 
 15 S2 runs × about 4.7 h (E1 estimate at 42 iterations) ≈ 70 job-hours, plus 18
