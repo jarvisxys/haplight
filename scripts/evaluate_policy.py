@@ -65,8 +65,13 @@ DELAY_KEY = "delay_timeloss"  # only with --tripinfo-delay (G02)
 GRIDLOCK_KEY = "gridlock"  # binary per-episode: env.pending_count() > 0 at truncation
 # Decision 0014: the gridlock flag above is unserved demand; these separate it from deadlock.
 END_KEYS = ["unserved_end", "unserved_demand", "in_network_end", "deadlock"]
-# Stored per episode, no paired statistics: ATT including insertion delay (E3).
-EXTRA_KEYS = ["att_ins"]
+# Stored per episode, no paired statistics: ATT including insertion delay (E3), and the
+# per-class waiting times, trip counts and Gini coefficients E7 (fairness) analyses.
+EXTRA_KEYS = ["att_ins", "gini_overall", "gini_2w", "gini_car", "gini_auto", "gini_bus", "gini_truck"]
+
+
+def extra_keys(fleet) -> list:
+    return EXTRA_KEYS + [f"awt_{c}" for c in fleet.names] + [f"n_trips_{c}" for c in fleet.names]
 
 # Phase 5 (PAPER_CHANGELOG P5-1): display name -> src.rl_baselines key.
 # "colight" is ALWAYS displayed as the precise variant name -- this port is
@@ -461,7 +466,7 @@ def main() -> int:
         raw_results = pool.starmap(run_episode, jobs, chunksize=1)
 
     # results[eta][controller][metric] -> list over seeds, in --seeds order
-    all_keys = METRIC_KEYS + EXTRA_KEYS + [GRIDLOCK_KEY] + END_KEYS + ([DELAY_KEY] if args.tripinfo_delay else [])
+    all_keys = METRIC_KEYS + extra_keys(fleet) + [GRIDLOCK_KEY] + END_KEYS + ([DELAY_KEY] if args.tripinfo_delay else [])
     results: Dict[float, Dict[str, Dict[str, List[float]]]] = {
         eta: {name: {k: [] for k in all_keys} for name in controller_names} for eta in args.etas
     }
