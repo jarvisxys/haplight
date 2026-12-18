@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-18 22:50 (G02 resumed on the server from its checkpoints; watcher running)
+Last updated: 2026-12-18 23:40 (G02 running on the server; E3/E5A/E7 tooling on the laptop; D08 pilot running)
 
 ## Where things stand
 - v3 plan approved: `docs/plan/HAPLight_v3_Research_Plan.pdf`.
@@ -500,6 +500,26 @@ Author: "go with the best decisions for the research paper". Decided:
   caveat stated, no design change.
 - **Still to implement before the E1 tag:** stranded-demand rank in the E1 analysis,
   training-budget check, S3 min-green-20 overlay; E1 job lists after G02.
+
+## Laptop work while G02 runs (2026-12-18, night)
+- **New per-episode fields** (behaviour-neutral, nothing else changes): `att_ins` (ATT including
+  SUMO insertion delay, `src/metrics.py`); `scripts/evaluate_policy.py` now stores `att_ins`,
+  per-class `awt_<class>`/`n_trips_<class>` and the Gini values (E7 needs them from E1's
+  episodes), and has `--only NAME...` to run a subset of controllers.
+- **E3:** kernel overlays, `make_jobs.py` (38 jobs: classical once per kernel, policy per
+  training seed, learned baselines on seeds 0-2, FixedTime once at eta 0), `analysis.py`
+  (slopes, crossed bootstrap, Holm, OOD, kernel differences, failures), tests. Open item 1
+  (metric when demand is stranded) is being settled by the **D08 pilot** (tag `pilot-E03`,
+  `experiments/E03_robustness/pilot_metric.md`; laptop, 200 episodes, seeds 7100-7104,
+  output `D:\haplight-data\runs\D08_e3_metric_pilot`).
+- **E7:** `analysis.py` + tests; prereg draft settled (Bonferroni-level intervals, failed pairs
+  excluded, E6 not a comparator, autos secondary). Tag `prereg-E07` before E1's analysis,
+  after an end-to-end check that E1's evaluation output carries the new fields.
+- **E5 ablations** (`experiments/E05_ablations`): draft prereg, overlays (sa_off, nbr_off,
+  dr_off, csw0), job list (15 S2 trainings + 18 evaluations, reuses E1's runs), analysis +
+  tests. `scripts/train.py` reads the training eta range from `sensing.train_eta_range`
+  (default gives identical draws). Needs E1's `selected.json`; smoke the nbr_off and dr_off
+  trainings with `--quick` before the tag.
 
 ## Next steps (plan Sec. 15)
 1. ~~Fix the stale first observation after `reset()` under libsumo~~ (done 2026-11-04).
