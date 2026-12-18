@@ -533,6 +533,10 @@ Author: "go with the best decisions for the research paper". Decided:
   networks (E9 needs this), every new field written, no NaN. The output now also records
   `scenario` and `net_dir`. **E7 registered:** `experiments/E07_fairness/prereg.md`, tag
   `prereg-E07`.
+- **E9 tooling:** `experiments/E09_generalisation/make_jobs.py` (10 S3 evaluation jobs from E1's
+  S1/S2 checkpoints; the seed-0 job of each source re-runs GreedyHAP and MaxPressure so the
+  analysis can check they equal E1's S3 file exactly) and `analysis.py` (H7 Wilcoxon + Holm,
+  retained fraction with the in-domain-gain condition, part B on E4's episodes), 5 tests.
 
 ## Next steps (plan Sec. 15)
 1. ~~Fix the stale first observation after `reset()` under libsumo~~ (done 2026-11-04).
