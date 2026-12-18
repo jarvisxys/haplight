@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-19 00:55 (G02 running on the server; D08 pilot done, outcome A)
+Last updated: 2026-12-19 01:10 (G02 running on the server; D08 done, outcome A; E7 registered)
 
 ## Where things stand
 - v3 plan approved: `docs/plan/HAPLight_v3_Research_Plan.pdf`.
@@ -528,6 +528,11 @@ Author: "go with the best decisions for the research paper". Decided:
   cell). Result and `pilot_eval.py` in `experiments/E03_robustness/`. Side finding: the
   classical methods lose at most 4 % relative ATT up to eta 1.0 under either kernel, so
   their slopes are near zero and H3's directional test may show no difference.
+- **evaluate_policy end-to-end smoke (2026-12-19):** S3 smoke checkpoint evaluated zero-shot on
+  S2 (2 seeds, eta 0/0.6, `--only HAPLight-RL GreedyHAP`, 4 min): loads and runs across
+  networks (E9 needs this), every new field written, no NaN. The output now also records
+  `scenario` and `net_dir`. **E7 registered:** `experiments/E07_fairness/prereg.md`, tag
+  `prereg-E07`.
 
 ## Next steps (plan Sec. 15)
 1. ~~Fix the stale first observation after `reset()` under libsumo~~ (done 2026-11-04).

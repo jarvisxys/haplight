@@ -1,7 +1,8 @@
-# E7 — Fairness across vehicle classes: pre-registration DRAFT
+# E7 — Fairness across vehicle classes: pre-registration
 
-Status: **draft**, not tagged. Becomes `prereg.md` (tag `prereg-E07`) before E1's analysis is
-run. Plan reference: E7 ("per-class AWT, Gini, PWD; 2W penalty check"). E7 runs no new
+Status: **registered** 2026-12-19, tag `prereg-E07`, before any E1 run. The end-to-end check
+that `scripts/evaluate_policy.py` writes every field below passed on 2026-12-19 (2 smoke
+seeds, no NaN). Plan reference: E7 ("per-class AWT, Gini, PWD; 2W penalty check"). E7 runs no new
 episodes: it analyses E1's evaluation episodes, so it must be registered before E1's results
 are looked at.
 

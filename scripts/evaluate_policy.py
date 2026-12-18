@@ -568,6 +568,7 @@ def main() -> int:
     out_path = Path(args.out) if args.out else Path(args.checkpoint).parent / "evaluation.json"
     payload = {
         "checkpoint": args.checkpoint, "iteration": ckpt["iteration"], "seeds": args.seeds,
+        "scenario": args.scenario, "net_dir": str(net_dir),
         "etas": args.etas, "B": B, "action_set": args.action_set,
         **provenance(args.config, args.override),
         "controllers": controller_names,
