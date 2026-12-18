@@ -607,7 +607,10 @@ def main() -> int:
         state_dict_cpu = _cpu_state_dict(policy)
 
         eta_rng = np.random.default_rng(np.random.SeedSequence([args.seed, it]))
-        etas = eta_rng.uniform(0.0, 0.6, size=n_envs)
+        # Domain randomisation range (sensing.train_eta_range; default [0, 0.6] gives the
+        # same draws as the former literal; [0, 0] is the E5 DR-off ablation).
+        lo, hi = (float(v) for v in cfg["sensing"]["train_eta_range"])
+        etas = eta_rng.uniform(lo, hi, size=n_envs)
         worker_args = [
             (state_dict_cpu, cfg, str(net_dir), B, args.seed, it, w, float(etas[w]), False, args.action_set)
             for w in range(n_envs)
