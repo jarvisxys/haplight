@@ -54,13 +54,17 @@ def compute(
         wt = np.array([t["waiting"] for t in trips], dtype=float)
         tl = np.array([t["timeloss"] for t in trips], dtype=float)
         att = float(tt.mean())
+        # ATT including the time spent waiting to enter (SUMO insertion delay), so
+        # demand held back at the entries is charged (E3; trips without the field
+        # count 0). Equal to att when nothing waited to enter.
+        att_ins = float((tt + np.array([t.get("depart_delay", 0.0) for t in trips], dtype=float)).mean())
         awt = float(wt.mean())
         ad = float(tl.mean())
         occ = fleet.occupancy
         occ_w = np.array([occ.get(t["vclass"], 1.0) for t in trips], dtype=float)
         pwd = float(np.sum(occ_w * tl) / np.sum(occ_w)) if occ_w.sum() > 0 else float("nan")
     else:
-        att = awt = ad = pwd = float("nan")
+        att = att_ins = awt = ad = pwd = float("nan")
 
     tp = len(trips) / episode_h if episode_h > 0 else float("nan")
 
@@ -94,6 +98,7 @@ def compute(
         **awt_by_class,
         **n_by_class,
         "att": att,
+        "att_ins": att_ins,
         "awt": awt,
         "aql": aql,
         "aql_veh": aql_veh,

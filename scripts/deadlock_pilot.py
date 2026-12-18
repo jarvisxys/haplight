@@ -180,7 +180,7 @@ def run_episode(scenario: str, token: str, net_dir: str, seed: int, driver: str,
     gaps = np.diff(np.concatenate([arrivals, [sim_end]])) if arrivals.size else np.array([sim_end])
     row = {"scenario": scenario, "condition": token, "seed": seed, "driver": driver, "eta": eta,
            "checkpoint": checkpoint or "",
-           "att": m["att"], "aql": m["aql"], "aql_veh": m["aql_veh"], "tp": m["tp"],
+           "att": m["att"], "att_ins": m["att_ins"], "aql": m["aql"], "aql_veh": m["aql_veh"], "tp": m["tp"],
            "n_completed": len(trips), "gridlock": gridlock, "sim_end_s": sim_end,
            "last_arrival_s": last, "max_arrival_gap_s": float(gaps.max()),
            "sa_disagree_frac": disagree / n_dec if n_dec else float("nan"), "n_decisions": n_dec,

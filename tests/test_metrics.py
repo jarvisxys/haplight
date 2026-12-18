@@ -121,3 +121,20 @@ def test_compute_per_class_awt():
     assert m["awt_bus"] == 50 and m["n_trips_bus"] == 1
     assert m["n_trips_car"] == 0 and np.isnan(m["awt_car"])
     assert m["awt"] == 30
+
+
+def test_compute_att_ins_adds_insertion_delay():
+    import yaml
+    from src import metrics as M
+    from src.hap import Fleet
+
+    cfg = yaml.safe_load((Path(__file__).resolve().parents[1] / "configs" / "default.yaml").read_text(encoding="utf-8"))
+    fleet = Fleet.from_config(cfg)
+    trips = [
+        {"travel_time": 100, "waiting": 0, "timeloss": 0, "vclass": "car", "depart_delay": 30.0},
+        {"travel_time": 200, "waiting": 0, "timeloss": 0, "vclass": "car", "depart_delay": 0.0},
+        {"travel_time": 300, "waiting": 0, "timeloss": 0, "vclass": "car"},  # field absent: 0
+    ]
+    m = M.compute(trips, [{"a": 1.0}], fleet, cfg, gmax_activation_rate=0.0)
+    assert m["att"] == 200
+    assert m["att_ins"] == 210
