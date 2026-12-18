@@ -126,11 +126,11 @@ def _make_controller(driver: str, env, cfg: dict, fleet: Fleet, net_dir: str, ch
 
 
 def run_episode(scenario: str, token: str, net_dir: str, seed: int, driver: str, cfg: dict,
-                eta: float = 0.0, checkpoint: str | None = None) -> dict:
+                eta: float = 0.0, checkpoint: str | None = None, estimator: str = "area") -> dict:
     fleet = Fleet.from_config(cfg)
     _, _, with_incident = parse_condition(token)
     incident = dict(cfg["stress"]["incident"], edge="auto") if with_incident else None
-    env = HAPLightEnv(net_dir, cfg, fleet, seed=seed, eta=eta, estimator="area",
+    env = HAPLightEnv(net_dir, cfg, fleet, seed=seed, eta=eta, estimator=estimator,
                       in_edge_counts=(driver == "CABP"), incident=incident, measure_spillback=True)
     theta_cfg = float(cfg["hap"]["storage_aware_theta"])
     engaged = {t: 0 for t in THETAS}
@@ -179,8 +179,10 @@ def run_episode(scenario: str, token: str, net_dir: str, seed: int, driver: str,
     last = float(arrivals[-1]) if arrivals.size else float("nan")
     gaps = np.diff(np.concatenate([arrivals, [sim_end]])) if arrivals.size else np.array([sim_end])
     row = {"scenario": scenario, "condition": token, "seed": seed, "driver": driver, "eta": eta,
+           "estimator": estimator, "weight_scheme": fleet.weight_scheme,
            "checkpoint": checkpoint or "",
            "att": m["att"], "att_ins": m["att_ins"], "aql": m["aql"], "aql_veh": m["aql_veh"], "tp": m["tp"],
+           "awt": m["awt"], "pwd": m["pwd"], **{f"awt_{c}": m[f"awt_{c}"] for c in fleet.names},
            "n_completed": len(trips), "gridlock": gridlock, "sim_end_s": sim_end,
            "last_arrival_s": last, "max_arrival_gap_s": float(gaps.max()),
            "sa_disagree_frac": disagree / n_dec if n_dec else float("nan"), "n_decisions": n_dec,
@@ -216,6 +218,8 @@ def main() -> int:
     ap.add_argument("--checkpoints-cas", nargs="+", default=[], help="HAPLight-RL checkpoints, one per training seed")
     ap.add_argument("--checkpoints-unconstrained", nargs="+", default=[],
                     help="HAPLight-RL-unconstrained checkpoints, one per training seed")
+    ap.add_argument("--estimator", choices=["area", "count"], default="area",
+                    help="queue estimator (E6); weights follow fleet.weight_scheme (overlay)")
     ap.add_argument("--workers", type=int, default=6)
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
@@ -268,7 +272,7 @@ def main() -> int:
     def ck(d: str, k: int) -> str | None:
         return ckpts[d][k % len(ckpts[d])] if d in LEARNED else None
 
-    jobs = [(sc, tok, levels[(sc, tok)][0], seed, d, cfg, args.eta, ck(d, k)) for sc in args.scenarios
+    jobs = [(sc, tok, levels[(sc, tok)][0], seed, d, cfg, args.eta, ck(d, k), args.estimator) for sc in args.scenarios
             for tok in args.conditions for k, seed in enumerate(args.seeds) for d in args.drivers]
     print(f"{len(jobs)} episodes, {args.workers} workers -> {out}", flush=True)
     t0 = time.time()

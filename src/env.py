@@ -235,8 +235,13 @@ class HAPLightEnv:
         # Falls back to the fleet's single global a_bar (Fleet.a_bar) for
         # any movement not present in the file, and for every movement when
         # the file itself is absent -- the pre-Phase-1c behaviour.
+        # The installed file is fitted under HCM weights (calibrate_estimator.py). Under
+        # the area scheme the estimator is exact with the fleet's a_bar (= a_c), so the
+        # HCM-scale per-movement values must not be applied (E6).
         a_bar_path = self.net_dir / "a_bar_per_movement.json"
-        if a_bar_path.exists():
+        if fleet.weight_scheme != "hcm":
+            self._a_bar_per_movement = {}
+        elif a_bar_path.exists():
             self._a_bar_per_movement: Dict[str, float] = json.loads(a_bar_path.read_text())
         else:
             self._a_bar_per_movement = {}

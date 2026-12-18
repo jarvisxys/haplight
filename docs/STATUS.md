@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-19 01:20 (G02 running on the server; D08 done, outcome A; E7 registered; E5A/E9 ready)
+Last updated: 2026-12-19 01:40 (G02 running on the server; D08 done; E7 registered; E5A/E9 ready; E6 drafted)
 
 ## Where things stand
 - v3 plan approved: `docs/plan/HAPLight_v3_Research_Plan.pdf`.
@@ -540,6 +540,15 @@ Author: "go with the best decisions for the research paper". Decided:
 - **E5A smoke done:** nbr_off and dr_off train and checkpoint (`--quick --iterations 2`);
   nbr_off's neighbour encoder has zero inputs, dr_off trains at eta 0. E5A waits only for
   E1's `selected.json`.
+- **E6 (H5, weight vector) drafted** (`experiments/E06_weight_vector/`): part 1 re-runs C1/C2
+  (5 seeds) for the error budget (E0 reference: HCM eps_cal+nu 0.085, area 0.108); part 2 is a
+  2x2 of weights {hcm, area} x estimator {count, area} for GreedyHAP on S1-S3, eta 0/0.6,
+  seeds 4000-4029, MaxPressure per estimator, FixedTime; 1,170 episodes, no policy needed.
+  Code: `src/env.py` no longer applies the HCM-fitted per-movement a_bar under area weights
+  (test `test_area_scheme_abar.py`); `deadlock_pilot.py --estimator`, and its rows now carry
+  estimator, weight_scheme, awt, pwd and per-class AWT. Smoke passed (4 arms). Found: the area
+  estimator shares the sensing RNG, so MaxPressure's noise differs by estimator; E6 runs an
+  anchor per estimator. HAPLight-RL is not in E6 (would need 4 retrained policies).
 
 ## Next steps (plan Sec. 15)
 1. ~~Fix the stale first observation after `reset()` under libsumo~~ (done 2026-11-04).

@@ -1,0 +1,5 @@
+# E6 (H5): area space-equivalency weights rho_v = a_v / a_c instead of Indo-HCM.
+# The area estimator is then exact with a_bar = a_c (a_bar_calibrated.area is null), and the
+# HCM-fitted per-movement a_bar files are not applied (src/env.py).
+fleet:
+  weight_scheme: area
