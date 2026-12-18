@@ -65,6 +65,8 @@ DELAY_KEY = "delay_timeloss"  # only with --tripinfo-delay (G02)
 GRIDLOCK_KEY = "gridlock"  # binary per-episode: env.pending_count() > 0 at truncation
 # Decision 0014: the gridlock flag above is unserved demand; these separate it from deadlock.
 END_KEYS = ["unserved_end", "unserved_demand", "in_network_end", "deadlock"]
+# Stored per episode, no paired statistics: ATT including insertion delay (E3).
+EXTRA_KEYS = ["att_ins"]
 
 # Phase 5 (PAPER_CHANGELOG P5-1): display name -> src.rl_baselines key.
 # "colight" is ALWAYS displayed as the precise variant name -- this port is
@@ -355,6 +357,10 @@ def main() -> int:
                           "(keys: " + ", ".join(sorted(BASELINE_DISPLAY.values())) + ", com_mp, ippo)")
     ap.add_argument("--tripinfo-delay", action="store_true",
                     help="also record mean SUMO timeLoss per trip (RESCO's delay; fidelity gate G02)")
+    ap.add_argument("--only", nargs="+", default=None, metavar="NAME",
+                    help="run only these controllers (display names, after every other option "
+                         "has built the list); E3 runs the classical methods once and the "
+                         "policy once per training seed")
     ap.add_argument("--add-controller", action="append", default=[], choices=ADD_CONTROLLERS,
                      help="extra classical controller column, repeatable (decision 0011)")
     args = ap.parse_args()
@@ -430,6 +436,12 @@ def main() -> int:
         controller_names.append(display)
         print(f"Loaded baseline {display} from {path} (iteration {bckpt['iteration']})")
 
+    if args.only is not None:
+        unknown = [c for c in args.only if c not in controller_names]
+        if unknown:
+            raise SystemExit(f"--only: {unknown} not among {controller_names}")
+        controller_names = [c for c in controller_names if c in args.only]
+
     trip_dir = tempfile.mkdtemp(prefix="haplight_trip_") if args.tripinfo_delay else None
     jobs = []
     for eta in args.etas:
@@ -449,7 +461,7 @@ def main() -> int:
         raw_results = pool.starmap(run_episode, jobs, chunksize=1)
 
     # results[eta][controller][metric] -> list over seeds, in --seeds order
-    all_keys = METRIC_KEYS + [GRIDLOCK_KEY] + END_KEYS + ([DELAY_KEY] if args.tripinfo_delay else [])
+    all_keys = METRIC_KEYS + EXTRA_KEYS + [GRIDLOCK_KEY] + END_KEYS + ([DELAY_KEY] if args.tripinfo_delay else [])
     results: Dict[float, Dict[str, Dict[str, List[float]]]] = {
         eta: {name: {k: [] for k in all_keys} for name in controller_names} for eta in args.etas
     }
