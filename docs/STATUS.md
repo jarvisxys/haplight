@@ -549,6 +549,9 @@ Author: "go with the best decisions for the research paper". Decided:
   estimator, weight_scheme, awt, pwd and per-class AWT. Smoke passed (4 arms). Found: the area
   estimator shares the sensing RNG, so MaxPressure's noise differs by estimator; E6 runs an
   anchor per estimator. HAPLight-RL is not in E6 (would need 4 retrained policies).
+- **E6 registered** (tag `prereg-E06`) and launched on the laptop (25 jobs from `jobs.tsv`,
+  6 workers, output `D:\haplight-data\runs\E06`, about 7 h), then the UVH-26 composition
+  check (`uvh26_composition.py`). Analysis: `analysis.py D:/haplight-data/runs`.
 
 ## Next steps (plan Sec. 15)
 1. ~~Fix the stale first observation after `reset()` under libsumo~~ (done 2026-11-04).

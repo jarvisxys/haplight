@@ -101,3 +101,22 @@ def test_budget_from_calibration():
     row = df[(df.scheme == "area") & (df.quantity == "eps_cal")].iloc[0]
     assert abs(row.seed_mean) < 1e-12
     assert len(df) == 6
+
+
+def test_uvh26_composition_ratios():
+    U = _load("e06_uvh", "experiments/E06_weight_vector/uvh26_composition.py")
+    import yaml
+    from src.hap import Fleet
+    cfg = yaml.safe_load((ROOT / "configs" / "default.yaml").read_text())
+    cats = [{"id": 1, "name": "Two-wheeler"}, {"id": 2, "name": "Sedan"}, {"id": 3, "name": "Bus"},
+            {"id": 4, "name": "Others"}]
+    images = [{"id": k} for k in range(3)]
+    ann = [{"image_id": 0, "category_id": 1}] * 6 + [{"image_id": 1, "category_id": 2}] * 6 + \
+          [{"image_id": 2, "category_id": 1}] * 3 + [{"image_id": 2, "category_id": 3}] * 3 + \
+          [{"image_id": 2, "category_id": 4}] * 4
+    n = U.frame_counts({"categories": cats, "images": images, "annotations": ann})
+    assert n.sum() == 18 and n[2].sum() == 6                             # "Others" dropped
+    area = U.ratios(Fleet.from_config(cfg, weight_scheme="area"), n)
+    assert np.allclose(area, 1.0)                                        # area weights: exact
+    hcm = U.ratios(Fleet.from_config(cfg, weight_scheme="hcm"), n)
+    assert hcm.min() < 1.0 < hcm.max()                                   # 2W-only and car-only frames straddle 1

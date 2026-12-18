@@ -1,7 +1,7 @@
-# E6 — Weight vector (H5): pre-registration DRAFT
+# E6 — Weight vector (H5): pre-registration
 
-Status: **draft**, not tagged. Becomes `prereg.md` (tag `prereg-E06`) after the smoke run and
-before any E6 episode. E6 needs no trained policy, so it can run before or beside E1.
+Status: **registered** 2026-12-19, tag `prereg-E06`, after the smoke run and before any E6
+episode or the UVH-26 composition output. E6 needs no trained policy, so it can run before or beside E1.
 Plan reference: H5 ("area is better for the estimator, HCM for A5"; C1/C2 with ≥ 5 seeds plus
 UVH-26; ε + ν with CIs; control performance in a 2 × 2 of weights × estimator), E6. Fixed-time
 control is a co-primary reference in every table (author, 2026-12-15).
@@ -26,8 +26,15 @@ weight vector controls traffic better.
 - Reference (E0, tag `prereg-E00`, `D:\haplight-data\runs\server\e0\c1c2`): HCM ε_cal 0.052,
   ν 0.033, total 0.085; area ε 0, ν 0.108, total 0.108. The re-run checks these under the
   current code; a difference is reported, not reconciled.
-- UVH-26: ⟨open item 1⟩ ε* of the Lemma 1 bound evaluated on UVH-26's annotated class shares
-  (computed, no simulation), as the real-composition counterpart of the simulated fleet.
+- UVH-26 (real-composition counterpart of C1, descriptive, no simulation):
+  `uvh26_composition.py` on the validation ground truth (`UVH-26-MV-Val.json`, class mapping
+  fixed in `vision/uvh26_kernel.py`, "Others" dropped). Per frame with ≥ 5 mapped vehicles,
+  the area estimator's ratio for that frame's class mix, r = a_bar_for(p_frame) /
+  a_bar_for(p_pooled) (Lemma 1, Remark 2; calibrated to the pooled mix as C1 calibrates to
+  the realised one). Per scheme: pooled shares beside the simulated fleet's, ε_real =
+  max(|1 − P1(r)|, |P99(r) − 1|) and the P5/P95 version, with percentile bootstrap intervals
+  over frames. A frame is a snapshot of vehicles in view, not a standing queue, so this is a
+  proxy and is reported as one.
 
 Prediction from the budget (stated before the data): HCM loses less capacity in total, so
 GreedyHAP under HCM weights should be no worse than under area weights.
@@ -103,8 +110,14 @@ dropped.
   the production choice of HCM weights is reported as a cost and recorded in a decision
   record; the config is not changed after the fact.
 
-## Open items
+## Settled items (2026-12-19, delegated by the author)
 
-1. UVH-26 class shares for the real-composition ε* (needs the annotated class counts from the
-   UVH-26 pipeline; descriptive only).
-2. Whether GreedyHAP-SA is added as a second controller (doubles the GreedyHAP episodes).
+1. ~~UVH-26~~: frame-level composition ratio on the validation ground truth (part 1 above).
+2. ~~GreedyHAP-SA as a second controller~~: no. The weights enter it through the same
+   pressure term, it would double the GreedyHAP episodes, and its own question (H6) is E4's.
+
+## Run
+
+Laptop (no policy needed; server stays with G02 and E1): `jobs.tsv` with the laptop runs
+root, 6 workers, one job at a time (the calibration job first), then `uvh26_composition.py`. Output
+`D:\haplight-data\runs\E06`.
