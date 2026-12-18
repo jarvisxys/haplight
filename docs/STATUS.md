@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-17 19:35 (G02 waits for the shared user6 account to be free, then resumes automatically)
+Last updated: 2026-12-18 22:50 (G02 resumed on the server from its checkpoints; watcher running)
 
 ## Where things stand
 - v3 plan approved: `docs/plan/HAPLight_v3_Research_Plan.pdf`.
@@ -479,6 +479,13 @@ Last updated: 2026-12-17 19:35 (G02 waits for the shared user6 account to be fre
   `/tmp/g02_free.log` in WSL). Then it rebuilds `runs/g02_resume_jobs.tsv` from the latest
   checkpoints, starts `haplight_g02r` (4 at a time, then the evals) and checks every
   10 min. If the jobs die again it stops and reports; it does not restart by itself.
+- **2026-12-18:** the watcher reported "vscode busy" for 27 h. On inspection nobody had used
+  user6 since 17 Dec 19:00: the only process was an idle VS Code "agent host" daemon (13 s of
+  CPU in 27 h), and the check also matched its own remote shell (`pgrep -f vscode-server`).
+  The check now counts VS Code as busy only when more than that one idle process exists
+  (pattern `[v]scode-server`). Free on 2 checks (17:09, 17:19 UTC); **resumed 22:49 IST**,
+  session `haplight_g02r`, 4 at a time: grid4x4 MPLight at 29 it, PressLight 30, CoLight 28,
+  Advanced-MPLight 28; the rest follow in the queue. Watcher: background `g02_free_resume.sh`.
 
 ## Delegated decisions (2026-12-17) -- decision 0021
 Author: "go with the best decisions for the research paper". Decided:
