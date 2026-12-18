@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-18 23:40 (G02 running on the server; E3/E5A/E7 tooling on the laptop; D08 pilot running)
+Last updated: 2026-12-19 00:55 (G02 running on the server; D08 pilot done, outcome A)
 
 ## Where things stand
 - v3 plan approved: `docs/plan/HAPLight_v3_Research_Plan.pdf`.
@@ -520,6 +520,14 @@ Author: "go with the best decisions for the research paper". Decided:
   tests. `scripts/train.py` reads the training eta range from `sensing.train_eta_range`
   (default gives identical draws). Needs E1's `selected.json`; smoke the nbr_off and dr_off
   trainings with `--quick` before the tag.
+- **D08 done (2026-12-19 00:41): outcome A.** 200 episodes, 0 stranded, 0 deadlocks, median
+  insertion gap 0.15 % (S2) and 0.6 % (S3) in every cell, unchanged by noise. E3 keeps
+  relative ATT as primary, att_ins as sensitivity; the E3 prereg draft is updated (crossed
+  bootstrap wording, job layout and compute, stranded rule for RL computed by `analysis.py`,
+  which moves att_ins into the main text for a scenario with any stranded or deadlocked
+  cell). Result and `pilot_eval.py` in `experiments/E03_robustness/`. Side finding: the
+  classical methods lose at most 4 % relative ATT up to eta 1.0 under either kernel, so
+  their slopes are near zero and H3's directional test may show no difference.
 
 ## Next steps (plan Sec. 15)
 1. ~~Fix the stale first observation after `reset()` under libsumo~~ (done 2026-11-04).

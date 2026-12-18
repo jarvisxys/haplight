@@ -41,3 +41,25 @@ Outcome:
 - Either way deadlocks (decision 0014) are counted per cell with Wilson 95 % intervals;
   an episode that deadlocks keeps its att_ins in the slope.
 The outcome goes into E3's prereg (open item 1); no decision record is needed unless B.
+
+## Result (2026-12-19)
+
+**Outcome A.** All 200 episodes ran (5 conditions × 2 scenarios × 4 drivers × 5 seeds).
+Against η = 0 on the same (scenario, seed, driver):
+- stranded episodes: 0 of 160; deadlocks: 0 of 200;
+- median insertion gap g per cell: 0.0015–0.0017 on S2, 0.0056–0.0060 on S3 (largest
+  single episode 0.0061), the same as at η = 0, so noise does not move it;
+- S3 ends every episode with about 2.4 vehicles still waiting to enter, at η = 0 as well
+  (end-of-horizon queueing at the boundary, not caused by noise; the rule compares
+  against η = 0 and does not count it);
+- relative ATT (η vs 0) of the classical methods stays within 0.987–1.039 across the
+  grid points tried; relative att_ins agrees with it to the third decimal.
+
+E3 therefore keeps relative ATT as its primary outcome and reports relative att_ins as a
+sensitivity (prereg, "Deadlocked or stranded episodes"). Reproduce with
+`uv run python experiments/E03_robustness/pilot_eval.py D:/haplight-data/runs/D08_e3_metric_pilot`.
+
+Descriptive note, not a rule: the classical comparators lose little at η ≤ 1.0 under
+either kernel at the production demand, so their slopes are near zero. H3's directional
+test may then show no difference even if HAPLight-RL is as robust; the interval of Δ is
+reported either way and the text reads it as such.

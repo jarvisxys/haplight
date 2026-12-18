@@ -121,3 +121,15 @@ def test_job_list_shape():
     assert "--only HAPLight-RL --seeds" in cmds["e03_s2_rtdetr_s4"]  # learned only on seeds 0-2
     assert "--only FixedTime" in cmds["e03_s3_fixedtime"] and "--etas 0 " in cmds["e03_s3_fixedtime"]
     assert man["scenarios"]["s3"]["learned"] == ["MPLight", "Com-MP"]
+
+
+def test_stranded_rule_against_eta0():
+    # (n_train=1, n_eta=3, n_test=4): eta index 1 and 2 against index 0
+    ue = np.array([[[0, 2, 0, 0], [3, 2, 0, 0], [0, 2, 0, 0]]], float)
+    tp = np.array([[[1000, 1000, 1000, 1000], [1000, 1000, 960, 1000], [1000, 1000, 940, 1000]]], float)
+    c = {"unserved_end": ue, "tp": tp}
+    assert not A.stranded(c, 0).any()
+    # seed 0: queue appears where eta 0 had none; seed 1: queue already at eta 0 -> not stranded
+    assert A.stranded(c, 1).tolist() == [[True, False, False, False]]
+    # seed 2: TP 940 < 0.95 * 1000
+    assert A.stranded(c, 2).tolist() == [[False, False, True, False]]

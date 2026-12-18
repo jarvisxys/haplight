@@ -21,8 +21,11 @@ the chosen metric (--metric; the prereg fixes it after the D08 pilot). Then:
   OOD      the same comparison on r(1.0), and on the slope over eta in {0.6, 0.8, 1.0}.
   kernels  per method, slope(kernel) - slope(synthetic) with a bootstrap CI (descriptive).
   levels   median M(eta) per method, kernel and eta (absolute level beside the curve).
-  failures deadlock and unserved-demand episodes per (method, kernel, eta), Wilson 95 % CI;
-           vehicles still waiting to enter (sum of unserved_end) beside completed trips.
+  failures deadlock, unserved-demand and stranded episodes per (method, kernel, eta),
+           Wilson 95 % CI; vehicles still waiting to enter (sum of unserved_end) beside
+           completed trips. Stranded (D08 rule): unserved_end > 0 where the same pair at
+           eta 0 had 0, or TP < 0.95 TP(eta 0). Any stranded or deadlocked cell puts the
+           att_ins sensitivity in the main text (prereg).
 
   uv run python experiments/E03_robustness/analysis.py <run root> --metric att_ins [--out <dir>]
 """
@@ -46,6 +49,7 @@ RL = "HAPLight-RL"
 PRIMARY = ["GreedyHAP", "MaxPressure", "CABP"]
 PRIMARY_KERNELS = ["synthetic", "rtdetr"]
 OOD_ETAS = [0.6, 0.8, 1.0]
+MIN_TP_FRACTION = 0.95           # stranded rule (pilot_metric.md, prereg)
 
 
 def holm(p: list) -> list:
@@ -111,6 +115,12 @@ def load_curves(root: Path, man: dict, sc: str, kernel: str, metric: str) -> dic
     return curves
 
 
+def stranded(c: dict, j: int) -> np.ndarray:
+    """D08 rule at grid index j against eta 0 (index 0), per (training seed, test seed)."""
+    ue, tp = c["unserved_end"], c["tp"]
+    return ((ue[:, j, :] > 0) & (ue[:, 0, :] == 0)) | (tp[:, j, :] < MIN_TP_FRACTION * tp[:, 0, :])
+
+
 def relative(a: np.ndarray) -> np.ndarray:
     return a / a[:, :1, :]
 
@@ -166,8 +176,11 @@ def analyse(root: Path, man: dict, cfg: dict, metric: str, seed: int = 0) -> dic
                                            "median_relative": float(np.median(rel[n][:, j, :]))})
                     c = curves[n]
                     nn = c["deadlock"][:, j, :].size
-                    for what in ("deadlock", "unserved_demand"):
-                        k = int(c[what][:, j, :].sum())
+                    flags = {"deadlock": c["deadlock"][:, j, :] > 0,
+                             "unserved_demand": c["unserved_demand"][:, j, :] > 0,
+                             "stranded": stranded(c, j)}
+                    for what, flag in flags.items():
+                        k = int(flag.sum())
                         lo, hi = wilson(k, nn)
                         rows["failures"].append({"scenario": sc, "kernel": kernel, "method": n, "eta": e,
                                                  "outcome": what, "k": k, "n": nn, "ci_lo": lo, "ci_hi": hi,
