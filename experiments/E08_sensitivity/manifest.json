@@ -1,0 +1,175 @@
+{
+  "test_seeds": [
+    6000,
+    6001,
+    6002,
+    6003,
+    6004,
+    6005,
+    6006,
+    6007,
+    6008,
+    6009,
+    6010,
+    6011,
+    6012,
+    6013,
+    6014,
+    6015,
+    6016,
+    6017,
+    6018,
+    6019,
+    6020,
+    6021,
+    6022,
+    6023,
+    6024,
+    6025,
+    6026,
+    6027,
+    6028,
+    6029
+  ],
+  "eta": "0.6",
+  "classical": [
+    "GreedyHAP",
+    "MaxPressure",
+    "FixedTime"
+  ],
+  "reference": {
+    "equiv_m20": "nominal",
+    "equiv_p20": "nominal",
+    "comp_2w42": "nominal",
+    "comp_2w82": "nominal",
+    "comp_uniform": "nominal",
+    "comp_uvh26": "comp_uniform"
+  },
+  "conditions": {
+    "nominal": {
+      "s2": {
+        "0": "E08/s2/nominal/seed0/evaluation.json",
+        "1": "E08/s2/nominal/seed1/evaluation.json",
+        "2": "E08/s2/nominal/seed2/evaluation.json",
+        "3": "E08/s2/nominal/seed3/evaluation.json",
+        "4": "E08/s2/nominal/seed4/evaluation.json"
+      },
+      "s3": {
+        "0": "E08/s3/nominal/seed0/evaluation.json",
+        "1": "E08/s3/nominal/seed1/evaluation.json",
+        "2": "E08/s3/nominal/seed2/evaluation.json",
+        "3": "E08/s3/nominal/seed3/evaluation.json",
+        "4": "E08/s3/nominal/seed4/evaluation.json"
+      }
+    },
+    "equiv_m20": {
+      "s2": {
+        "0": "E08/s2/equiv_m20/seed0/evaluation.json",
+        "1": "E08/s2/equiv_m20/seed1/evaluation.json",
+        "2": "E08/s2/equiv_m20/seed2/evaluation.json",
+        "3": "E08/s2/equiv_m20/seed3/evaluation.json",
+        "4": "E08/s2/equiv_m20/seed4/evaluation.json"
+      },
+      "s3": {
+        "0": "E08/s3/equiv_m20/seed0/evaluation.json",
+        "1": "E08/s3/equiv_m20/seed1/evaluation.json",
+        "2": "E08/s3/equiv_m20/seed2/evaluation.json",
+        "3": "E08/s3/equiv_m20/seed3/evaluation.json",
+        "4": "E08/s3/equiv_m20/seed4/evaluation.json"
+      }
+    },
+    "equiv_p20": {
+      "s2": {
+        "0": "E08/s2/equiv_p20/seed0/evaluation.json",
+        "1": "E08/s2/equiv_p20/seed1/evaluation.json",
+        "2": "E08/s2/equiv_p20/seed2/evaluation.json",
+        "3": "E08/s2/equiv_p20/seed3/evaluation.json",
+        "4": "E08/s2/equiv_p20/seed4/evaluation.json"
+      },
+      "s3": {
+        "0": "E08/s3/equiv_p20/seed0/evaluation.json",
+        "1": "E08/s3/equiv_p20/seed1/evaluation.json",
+        "2": "E08/s3/equiv_p20/seed2/evaluation.json",
+        "3": "E08/s3/equiv_p20/seed3/evaluation.json",
+        "4": "E08/s3/equiv_p20/seed4/evaluation.json"
+      }
+    },
+    "comp_2w42": {
+      "s2": {
+        "0": "E08/s2/comp_2w42/seed0/evaluation.json",
+        "1": "E08/s2/comp_2w42/seed1/evaluation.json",
+        "2": "E08/s2/comp_2w42/seed2/evaluation.json",
+        "3": "E08/s2/comp_2w42/seed3/evaluation.json",
+        "4": "E08/s2/comp_2w42/seed4/evaluation.json"
+      },
+      "s3": {
+        "0": "E08/s3/comp_2w42/seed0/evaluation.json",
+        "1": "E08/s3/comp_2w42/seed1/evaluation.json",
+        "2": "E08/s3/comp_2w42/seed2/evaluation.json",
+        "3": "E08/s3/comp_2w42/seed3/evaluation.json",
+        "4": "E08/s3/comp_2w42/seed4/evaluation.json"
+      }
+    },
+    "comp_2w82": {
+      "s2": {
+        "0": "E08/s2/comp_2w82/seed0/evaluation.json",
+        "1": "E08/s2/comp_2w82/seed1/evaluation.json",
+        "2": "E08/s2/comp_2w82/seed2/evaluation.json",
+        "3": "E08/s2/comp_2w82/seed3/evaluation.json",
+        "4": "E08/s2/comp_2w82/seed4/evaluation.json"
+      },
+      "s3": {
+        "0": "E08/s3/comp_2w82/seed0/evaluation.json",
+        "1": "E08/s3/comp_2w82/seed1/evaluation.json",
+        "2": "E08/s3/comp_2w82/seed2/evaluation.json",
+        "3": "E08/s3/comp_2w82/seed3/evaluation.json",
+        "4": "E08/s3/comp_2w82/seed4/evaluation.json"
+      }
+    },
+    "comp_uniform": {
+      "s2": {
+        "0": "E08/s2/comp_uniform/seed0/evaluation.json",
+        "1": "E08/s2/comp_uniform/seed1/evaluation.json",
+        "2": "E08/s2/comp_uniform/seed2/evaluation.json",
+        "3": "E08/s2/comp_uniform/seed3/evaluation.json",
+        "4": "E08/s2/comp_uniform/seed4/evaluation.json"
+      },
+      "s3": {
+        "0": "E08/s3/comp_uniform/seed0/evaluation.json",
+        "1": "E08/s3/comp_uniform/seed1/evaluation.json",
+        "2": "E08/s3/comp_uniform/seed2/evaluation.json",
+        "3": "E08/s3/comp_uniform/seed3/evaluation.json",
+        "4": "E08/s3/comp_uniform/seed4/evaluation.json"
+      }
+    },
+    "comp_uvh26": {
+      "s2": {
+        "0": "E08/s2/comp_uvh26/seed0/evaluation.json",
+        "1": "E08/s2/comp_uvh26/seed1/evaluation.json",
+        "2": "E08/s2/comp_uvh26/seed2/evaluation.json",
+        "3": "E08/s2/comp_uvh26/seed3/evaluation.json",
+        "4": "E08/s2/comp_uvh26/seed4/evaluation.json"
+      },
+      "s3": {
+        "0": "E08/s3/comp_uvh26/seed0/evaluation.json",
+        "1": "E08/s3/comp_uvh26/seed1/evaluation.json",
+        "2": "E08/s3/comp_uvh26/seed2/evaluation.json",
+        "3": "E08/s3/comp_uvh26/seed3/evaluation.json",
+        "4": "E08/s3/comp_uvh26/seed4/evaluation.json"
+      }
+    }
+  },
+  "dt10": {
+    "s2": {
+      "0": "E08/s2/dt10/seed0/evaluation.json",
+      "1": "E08/s2/dt10/seed1/evaluation.json",
+      "2": "E08/s2/dt10/seed2/evaluation.json"
+    },
+    "s3": {
+      "0": "E08/s3/dt10/seed0/evaluation.json",
+      "1": "E08/s3/dt10/seed1/evaluation.json",
+      "2": "E08/s3/dt10/seed2/evaluation.json"
+    }
+  },
+  "build": "E08/nets/build.json"
+}

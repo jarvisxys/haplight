@@ -1,5 +1,5 @@
 """
-E8 analysis (prereg_DRAFT.md): sensitivity of HAPLight-RL's advantage to one modelling choice
+E8 analysis (prereg.md): sensitivity of HAPLight-RL's advantage to one modelling choice
 at a time.
 
 Per (scenario, condition, comparator, metric): improvement = (comp - RL) / comp for metrics

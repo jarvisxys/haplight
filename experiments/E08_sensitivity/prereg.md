@@ -1,8 +1,7 @@
-# E8 — Sensitivity (pre-registration DRAFT)
+# E8 — Sensitivity (pre-registration)
 
-Status: **draft, not a pre-registration.** It becomes `prereg.md` and is tagged `prereg-E08`
-after the open items below are closed and before any E1 test-seed result is seen. It uses E1's
-trained HAPLight-RL checkpoints, so it runs after E1's main training.
+Status: **registered 2026-12-19** (tag `prereg-E08`), before any E1 test-seed result was
+seen. It uses E1's trained HAPLight-RL checkpoints, so it runs after E1's main training.
 
 Plan reference: E8, "Δt ∈ {5, 10}, B or C, ±20 % equivalency, 2W ±10 pp, bus occupancy;
 sensitivity figure". The values live in `configs/default.yaml` `sensitivity`.
@@ -134,7 +133,7 @@ measures the policy's sensitivity, and E6 bounds the pressure's.
 - If the advantage over FixedTime changes sign under the UVH-26 composition, the paper's
   Bengaluru claims are qualified accordingly.
 
-## Open before commit
+## Closed before commit
 
 1. **Implement:**
    - ~~Hooks~~ (2026-12-19; `tests/test_e08_hooks.py`):
@@ -165,4 +164,13 @@ measures the policy's sensitivity, and E6 bounds the pressure's.
    - `dt10` evaluation, and a 1-iteration Δt = 10 training run.
 
    The `tl_sum_<class>` keys are stored. No deadlock.
-3. Tag before E1's test-seed results are opened.
+3. ~~Tag~~: job lists generated from E1's `selected.json` (HAPLight-RL: learning rate
+   3 × 10⁻⁴, entropy 0.003) on 2026-12-19, before E1's main stage produced any result.
+
+## Run
+
+On the server, from a snapshot of the tagged commit, after E1's main training has finished:
+`CODE=<rev> bash scripts/server/run.sh e08 bash experiments/E08_sensitivity/run_all.sh <parallel>`
+(build, then the 6 training runs, then the 76 evaluations). Started only when the shared
+account is free.
+

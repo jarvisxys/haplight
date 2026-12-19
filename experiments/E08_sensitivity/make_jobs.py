@@ -1,5 +1,5 @@
 """
-E8 job lists (prereg_DRAFT.md). Run after E1's main training and `select` stage.
+E8 job lists (prereg.md). Run after E1's main training and `select` stage.
 
     uv run python experiments/E08_sensitivity/make_jobs.py            # jobs_*.tsv, manifest.json
     uv run python experiments/E08_sensitivity/make_jobs.py build OUT  # perturbed nets (server job)
