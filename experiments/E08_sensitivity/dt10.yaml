@@ -1,0 +1,2 @@
+# E8: decision interval 10 s (training and evaluation)
+signal: {decision_interval_s: 10.0}

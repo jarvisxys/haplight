@@ -93,6 +93,9 @@ def compute(
         w = [t["waiting"] for t in trips if t["vclass"] == cls]
         awt_by_class[f"awt_{cls}"] = float(np.mean(w)) if w else float("nan")
         n_by_class[f"n_trips_{cls}"] = len(w)
+        # Sum of time loss per class: PWD at any occupancy vector is
+        # sum_c occ_c * tl_sum_c / sum_c occ_c * n_trips_c (E8 bus-occupancy sensitivity).
+        n_by_class[f"tl_sum_{cls}"] = float(sum(t["timeloss"] for t in trips if t["vclass"] == cls))
 
     return {
         **awt_by_class,

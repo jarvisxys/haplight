@@ -234,7 +234,8 @@ class Fleet:
         classes = [VehicleClass(**c) for c in f["classes"]]
         scheme = overrides.pop("weight_scheme", f.get("weight_scheme", "hcm"))
         cal = (f.get("a_bar_calibrated") or {}).get(scheme)
-        kwargs = dict(weight_scheme=scheme, a_bar_calibrated=cal)
+        kwargs = dict(weight_scheme=scheme, a_bar_calibrated=cal,
+                      equivalency_perturbation=float(f.get("equivalency_perturbation", 0.0)))
         kwargs.update(overrides)
         return cls(classes, **kwargs)
 

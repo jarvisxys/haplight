@@ -62,6 +62,10 @@ fleet:
   # the area value 0.228.
   weight_scheme: hcm
 
+  # E8 sensitivity: relative change of the two-wheeler weight in the ACTIVE vector
+  # (Fleet.rho). 0.0 = nominal; E8 overlays set -0.20 / +0.20 (sensitivity.equivalency_perturbation).
+  equivalency_perturbation: 0.0
+
   # Calibration constant a_bar for the area estimator, m^2 per weight-unit.
   # Calibrated to the REALISED composition (C1), not the minimax a_bar* of
   # Lemma 1: the resulting uniform offset is free by Remark 3, so only the

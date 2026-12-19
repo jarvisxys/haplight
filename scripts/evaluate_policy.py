@@ -71,7 +71,8 @@ EXTRA_KEYS = ["att_ins", "gini_overall", "gini_2w", "gini_car", "gini_auto", "gi
 
 
 def extra_keys(fleet) -> list:
-    return EXTRA_KEYS + [f"awt_{c}" for c in fleet.names] + [f"n_trips_{c}" for c in fleet.names]
+    return (EXTRA_KEYS + [f"awt_{c}" for c in fleet.names] + [f"n_trips_{c}" for c in fleet.names]
+            + [f"tl_sum_{c}" for c in fleet.names])
 
 # Phase 5 (PAPER_CHANGELOG P5-1): display name -> src.rl_baselines key.
 # "colight" is ALWAYS displayed as the precise variant name -- this port is

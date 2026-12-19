@@ -1066,11 +1066,17 @@ def main() -> int:
     ap.add_argument("--lefthand", type=_parse_bool, default=True)
     ap.add_argument("--demand-scale", type=float, default=None)
     ap.add_argument("--composition-dispersion", type=float, default=None)
+    ap.add_argument("--override", action="append", default=[], metavar="YAML",
+                    help="config overlay(s) merged over --config (src.config.load_config); E8 composition")
     ap.add_argument("--surge", action="store_true",
                     help="apply demand.surge (E4's 15-min surge) to routes and movement demand")
     args = ap.parse_args()
 
-    cfg = yaml.safe_load(Path(args.config).read_text())
+    if args.override:
+        from src.config import load_config
+        cfg = load_config(args.config, args.override)
+    else:
+        cfg = yaml.safe_load(Path(args.config).read_text())
     outbase = Path(args.out)
 
     fleet = Fleet.from_config(cfg)

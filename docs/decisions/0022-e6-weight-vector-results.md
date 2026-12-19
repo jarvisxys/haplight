@@ -73,8 +73,14 @@ UVH-26 validation ground truth, 4,499 frames with at least 5 vehicles. The ratio
   why its bootstrap interval is a single point.
 - A frame of 5+ vehicles is more dispersed than a lane queue of 10-20, so this is an upper-side
   proxy, not a measured lane ε.
-- The UVH-26 class shares also differ from the simulated fleet (two-wheelers 48.7 % vs 62 %,
-  trucks 9.6 % vs 4 %, autos 16.5 % vs 10 %).
+- **Corrected the same day (E8 drafting):** the comparison with the simulated fleet should
+  use the realised demand mix, not the config shares. With composition dispersion 0.5, every OD
+  mixes the config shares with a local or arterial archetype. Flow-weighted, the realised mix
+  is two-wheelers 47.7 % (S2) and 51.3 % (S3), cars 29 % / 28 %, autos 9 %, buses 7.8 % /
+  6.6 %, trucks 6.2 % / 5.4 % (`experiments/E08_sensitivity/realised_mix.py`).
+  - Against UVH-26 (two-wheelers 48.7 %, cars 21.5 %, autos 16.5 %, buses 3.7 %, trucks
+    9.6 %), the two-wheeler share is close.
+  - The simulation has more cars and buses and fewer autos and trucks.
 
 ## What changes in the paper (after the experiments, not now)
 
@@ -86,8 +92,8 @@ UVH-26 validation ground truth, 4,499 frames with at least 5 vehicles. The ratio
 3. The certified-guarantee section reports ε for both compositions, the simulated one (0.05)
    and the UVH-26 proxy (0.32-0.39 under HCM, 0 under area). The bound under HCM weights is
    much looser on real compositions.
-4. E8 should include a fleet-composition arm at the UVH-26 shares (two-wheelers 49 %, trucks
-   10 %). This goes into the E8 draft.
+4. E8 includes a fleet-composition arm at the UVH-26 shares (the E8 draft defines it on the
+   realised mix).
 5. HAPLight-RL is not in E6 (prereg). The paper states that E6's control result is about the
    HAP pressure term under GreedyHAP.
 
