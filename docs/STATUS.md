@@ -569,6 +569,13 @@ Author: "go with the best decisions for the research paper". Decided:
   Com-MP x 4 overlays) + 4 evaluations, `run_tune.sh 4` on the server when the account is free.
   Then `make_jobs.py select <pulled tune>`, then `main` (49 training runs, 16 evaluations). Server files still there
   (cleanup only at the very end).
+- **E8 drafted** (`experiments/E08_sensitivity/`): S2/S3, eta 0.6, test seeds 6000-6029; factors:
+  2W weight x0.8/x1.2 (only the RL obs sees it under the area estimator; classical must be
+  identical), realised 2W share -/+10 pp, UVH-26 mix vs a uniform reference (dispersion 0), dt 10 s
+  (RL retrained, seeds 0-2), bus occupancy 25/40 (PWD recomputed from `tl_sum_<class>`). 3,720
+  episodes + 6 training runs. Hooks, overlays, make_jobs (net build + copy of nominal calibration),
+  analysis and tests done; laptop smoke passed. Job list needs E1's selected.json; tag before E1
+  results. Found: realised 2W share is 47.7 % (S2) / 51.3 % (S3), not the config's 62 % (0022 corrected).
 
 ## Next steps (plan Sec. 15)
 1. ~~Fix the stale first observation after `reset()` under libsumo~~ (done 2026-11-04).

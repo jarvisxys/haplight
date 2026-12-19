@@ -156,5 +156,13 @@ measures the policy's sensitivity, and E6 bounds the pressure's.
      - `tests/test_e08_analysis.py`: 6 tests.
      - Laptop build check (2026-12-19): every perturbed net.xml equals the nominal one apart
        from its header, and the realised mixes match the targets above.
-2. Smoke run on the laptop (one seed per condition) once the code exists.
+2. ~~Smoke run~~ (2026-12-19, laptop, `D:\haplight-data\runs\SMOKE_E08`). S2, seed 9950,
+   η 0.6, an E5 C = 6 checkpoint standing in for E1's. Every run exits 0:
+   - nominal;
+   - `equiv_p20`: GreedyHAP, MaxPressure and FixedTime are identical to nominal, so the
+     invariance holds; HAPLight-RL changes (ATT 304.2 vs 305.4 s);
+   - `comp_uvh26` from the built net folder;
+   - `dt10` evaluation, and a 1-iteration Δt = 10 training run.
+
+   The `tl_sum_<class>` keys are stored. No deadlock.
 3. Tag before E1's test-seed results are opened.
