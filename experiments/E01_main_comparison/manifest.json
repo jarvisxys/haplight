@@ -1,0 +1,126 @@
+{
+  "test_seeds": [
+    2000,
+    2001,
+    2002,
+    2003,
+    2004,
+    2005,
+    2006,
+    2007,
+    2008,
+    2009,
+    2010,
+    2011,
+    2012,
+    2013,
+    2014,
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026,
+    2027,
+    2028,
+    2029
+  ],
+  "scenarios": {
+    "s1": {
+      "evaluations": {
+        "0": "s1/seed0/evaluation.json",
+        "1": "s1/seed1/evaluation.json",
+        "2": "s1/seed2/evaluation.json",
+        "3": "s1/seed3/evaluation.json",
+        "4": "s1/seed4/evaluation.json"
+      },
+      "train_logs": {
+        "HAPLight-RL": [
+          "s1/seed0/haplight/*/train_log.csv",
+          "s1/seed1/haplight/*/train_log.csv",
+          "s1/seed2/haplight/*/train_log.csv",
+          "s1/seed3/haplight/*/train_log.csv",
+          "s1/seed4/haplight/*/train_log.csv"
+        ],
+        "MPLight": [
+          "s1/seed0/mplight/*/train_log.csv",
+          "s1/seed1/mplight/*/train_log.csv",
+          "s1/seed2/mplight/*/train_log.csv",
+          "s1/seed3/mplight/*/train_log.csv",
+          "s1/seed4/mplight/*/train_log.csv"
+        ],
+        "Com-MP": [
+          "s1/seed0/com_mp/*/train_log.csv",
+          "s1/seed1/com_mp/*/train_log.csv",
+          "s1/seed2/com_mp/*/train_log.csv",
+          "s1/seed3/com_mp/*/train_log.csv",
+          "s1/seed4/com_mp/*/train_log.csv"
+        ]
+      }
+    },
+    "s2": {
+      "evaluations": {
+        "0": "s2/seed0/evaluation.json",
+        "1": "s2/seed1/evaluation.json",
+        "2": "s2/seed2/evaluation.json",
+        "3": "s2/seed3/evaluation.json",
+        "4": "s2/seed4/evaluation.json"
+      },
+      "train_logs": {
+        "HAPLight-RL": [
+          "s2/seed0/haplight/*/train_log.csv",
+          "s2/seed1/haplight/*/train_log.csv",
+          "s2/seed2/haplight/*/train_log.csv",
+          "s2/seed3/haplight/*/train_log.csv",
+          "s2/seed4/haplight/*/train_log.csv"
+        ],
+        "MPLight": [
+          "s2/seed0/mplight/*/train_log.csv",
+          "s2/seed1/mplight/*/train_log.csv",
+          "s2/seed2/mplight/*/train_log.csv",
+          "s2/seed3/mplight/*/train_log.csv",
+          "s2/seed4/mplight/*/train_log.csv"
+        ],
+        "Com-MP": [
+          "s2/seed0/com_mp/*/train_log.csv",
+          "s2/seed1/com_mp/*/train_log.csv",
+          "s2/seed2/com_mp/*/train_log.csv",
+          "s2/seed3/com_mp/*/train_log.csv",
+          "s2/seed4/com_mp/*/train_log.csv"
+        ]
+      }
+    },
+    "s3": {
+      "evaluations": {
+        "0": "s3/seed0/evaluation.json",
+        "1": "s3/seed1/evaluation.json",
+        "2": "s3/seed2/evaluation.json",
+        "3": "s3/seed3/evaluation.json",
+        "4": "s3/seed4/evaluation.json"
+      },
+      "train_logs": {
+        "HAPLight-RL": [
+          "s3/seed0/haplight/*/train_log.csv",
+          "s3/seed1/haplight/*/train_log.csv",
+          "s3/seed2/haplight/*/train_log.csv",
+          "s3/seed3/haplight/*/train_log.csv",
+          "s3/seed4/haplight/*/train_log.csv"
+        ],
+        "MPLight": [
+          "s3/seed0/mplight/*/train_log.csv",
+          "s3/seed1/mplight/*/train_log.csv",
+          "s3/seed2/mplight/*/train_log.csv",
+          "s3/seed3/mplight/*/train_log.csv",
+          "s3/seed4/mplight/*/train_log.csv"
+        ]
+      }
+    }
+  },
+  "s3_mingreen20": "s3/mingreen20/evaluation.json"
+}

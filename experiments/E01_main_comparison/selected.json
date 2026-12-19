@@ -1,0 +1,28 @@
+{
+  "rule": "lowest median validation ATT at eta 0.6; deadlock or stranded = +inf",
+  "scores": {
+    "haplight": {
+      "tune_lr1e-4_ent0.01": 295.5861366295883,
+      "tune_lr1e-4_ent0.003": 292.99120534966124,
+      "tune_lr3e-4_ent0.01": 293.13780614646635,
+      "tune_lr3e-4_ent0.003": 291.07687503008515
+    },
+    "mplight": {
+      "tune_lr1e-4_ent0.01": 287.81529897933035,
+      "tune_lr1e-4_ent0.003": 291.33112871480716,
+      "tune_lr3e-4_ent0.01": 294.2249799520054,
+      "tune_lr3e-4_ent0.003": 296.749209457962
+    },
+    "com_mp": {
+      "tune_lr1e-4_ent0.01": 293.6456717997703,
+      "tune_lr1e-4_ent0.003": 293.6456717997703,
+      "tune_lr3e-4_ent0.01": 292.3612903493527,
+      "tune_lr3e-4_ent0.003": 290.8733388582351
+    }
+  },
+  "selected": {
+    "haplight": "tune_lr3e-4_ent0.003",
+    "mplight": "tune_lr1e-4_ent0.01",
+    "com_mp": "tune_lr3e-4_ent0.003"
+  }
+}
