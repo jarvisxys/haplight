@@ -80,12 +80,34 @@ end. Each file has 2,484 vehicles on arterial4x4 and 1,520 on grid4x4.
      μ (prereg, pre-launch checks).
    - On grid4x4 it is the best controller (r 0.42).
 
-## Open: needs the author (blocks E1's baseline list)
+## Author decision (2026-12-19): apply the gate as registered (option A)
 
-Rule 4 says to fix the port and re-run the gate, or drop the method. For three of the five
-failures there is no port to fix: the loophole is in the study's shared reward. The options
-and the consequences are stated to the author; the choice will be recorded here.
+Asked with two options: A, apply the gate as registered; B, add the insertion backlog to the
+shared reward for every learner, HAPLight-RL included, and re-run G01, E5 and G02 first. The
+author chose A ("A, go with the recommendation").
+
+- **MPLight and Com-MP** enter E1 as the learned baselines.
+- **PressLight, CoLight-variant and Advanced-MPLight are dropped.** No port fix exists: the
+  failure comes from the shared reward under oversaturation. The paper lists each one with
+  its gate result and the boundary-hold diagnosis above. Their grid4x4 results show that the
+  ports work.
+- **IPPO is dropped.** It was diagnosed as above. A fix would need about 16 times the budget
+  for IPPO alone.
+- **HAPLight-RL's arterial4x4 failure is reported as a limit of the method.** On a
+  homogeneous oversaturated arterial, the HAP pressure term (area estimator and μ) loses
+  capacity against MaxPressure. HAPLight-RL recovers part of that loss but not enough to
+  pass. The paper states this beside its grid4x4 result (best controller, r 0.42), and the
+  method is not changed after seeing the result.
+- **The reward loophole is reported as a limitation of `total_queue`.** The reward ignores
+  vehicles waiting to enter, so under oversaturation, holding traffic at the boundary pays.
+  E1 and E4 already count such episodes as failures through the stranded-demand rule
+  (throughput below 95 % of MaxPressure's, worst rank), so a boundary hold cannot win a test.
+- **S3 learned columns.** `baselines.learned_s3` was declared a priori as IPPO, MPLight,
+  Advanced-MPLight and HAPLight-RL. It becomes MPLight and HAPLight-RL. Com-MP is not added
+  to S3: the list was fixed before the gate, and adding a column after seeing the gate would
+  be a post-hoc choice.
 
 ## Not changed
 
-No config, rule or code has changed. `gate.json` and the prereg stand as tagged.
+No config, rule or code has changed. `gate.json` and the prereg stand as tagged. E1's job
+lists follow from this record (`make_jobs.py tune --methods mplight com_mp`).

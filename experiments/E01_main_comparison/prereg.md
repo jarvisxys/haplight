@@ -1,9 +1,9 @@
-# E1 — main comparison (pre-registration DRAFT)
+# E1 — main comparison (pre-registration)
 
-Status: **draft, not a pre-registration.** It becomes `prereg.md`, is committed and tagged
-`prereg-E01` only after the items under "Open before commit" are closed by decision records.
-Nothing here has been run. Numbers come from `configs/default.yaml` or are placeholders
-marked ⟨…⟩.
+Status: **registered 2026-12-19**, tag `prereg-E01`, after every item under "Open before
+commit" was closed by a decision record (last: G02, decision 0023). Nothing had been run
+before the tag except the smoke runs listed below. Numbers come from `configs/default.yaml`
+or from the overlays in this folder.
 
 Framing (decision 0004, author): FixedTime is a co-primary baseline in every table; the
 claims are robustness, safety (deadlock) and the certificate, not only mean ATT on S1.
@@ -21,10 +21,13 @@ AQL is reported beside ATT (author, 2026-12-15).
     0014; co-primary), FixedTime-mean (secondary column), MaxPressure, GreedyHAP,
     GreedyHAP-SA, CABP (0011); SOTL, Efficient-MP, Advanced-MP (`baselines.classical`;
     `evaluate_policy.py --add-controller`).
-  - Learned: IPPO, MPLight, PressLight, CoLight-variant (single-hop), Advanced-MPLight,
-    Com-MP. **A learned baseline enters a table only after it passes G02** (fidelity gate);
-    one that fails is listed with its gate result. S3 trains only `baselines.learned_s3`
-    (IPPO, MPLight, Advanced-MPLight, HAPLight-RL; declared a priori).
+  - Learned: **MPLight and Com-MP**, the two that passed G02 (decision 0023). A learned
+    baseline enters a table only after it passes G02. PressLight, CoLight-variant and
+    Advanced-MPLight (failed on arterial4x4 through a boundary hold that `total_queue`
+    rewards under oversaturation) and IPPO (near-uniform policy at the shared budget, failed
+    both maps) are listed with their gate results and are not trained. S3 trains only
+    `baselines.learned_s3` as declared a priori (IPPO, MPLight, Advanced-MPLight,
+    HAPLight-RL), minus the dropped methods: MPLight and HAPLight-RL.
   - Ours: HAPLight-RL with the CAS at E5's operating point (γ = 0, C = 6, decision 0020; confirmed by the 42-iteration re-check, 0020 section 4).
     The unconstrained policy is an E5/H4 ablation, not an E1 column.
 - **Training:** every learned method, ours included, gets the equal tuning grid
@@ -96,7 +99,7 @@ BCa CIs for every comparison of HAPLight-RL.
 ## Open before commit
 
 1. ~~E5 decision record~~: C = 6, budget 42 (0020; budget kept, 0021 item 1).
-2. G02 outcome: which learned baselines pass the fidelity gate.
+2. ~~G02 outcome~~: MPLight and Com-MP pass; the others are dropped (decision 0023).
 3. ~~Training seeds~~: 0–4 (0021 item 2).
 4. ~~Wire SOTL, Efficient-MP, Advanced-MP into `scripts/evaluate_policy.py`~~ (done,
    `tests/test_evaluate_controllers.py`).
@@ -110,3 +113,15 @@ BCa CIs for every comparison of HAPLight-RL.
    MPLight, Advanced-MPLight, IPPO; 1 iteration) and both S3 evaluation commands (test seeds
    2000-2001) exit 0, and `analysis.py` runs on the output. `evaluate_policy.py` now creates
    its output folder (the min-green run failed without it). Job lists after G02.
+
+## Run
+
+- Stage `tune` (server, snapshot of the tagged commit): `run_tune.sh 4` runs `jobs_tune.tsv`
+  (HAPLight-RL, MPLight and Com-MP x 4 overlays on S1, training seed 100, 42 iterations) four at
+  a time, then the 4 validation evaluations (`jobs_tune_eval.tsv`). Estimated time: about 1.6 h
+  per S1 run, so about 5 h for training plus about 1 h for evaluation. Started only when the
+  shared account is free.
+- Stage `select`: `make_jobs.py select <pulled tune folder>` writes `selected.json` (committed).
+- Stage `main`: `make_jobs.py main` writes the training and evaluation lists. With two learned
+  baselines that is 49 training runs (S1 and S2: 3 methods x 5 seeds; S3: 2 x 5; unconstrained
+  9) and 16 evaluations, about half the compute estimated in decision 0021.

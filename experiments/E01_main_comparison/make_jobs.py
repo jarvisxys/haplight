@@ -1,5 +1,5 @@
 """
-E1 job lists (prereg_DRAFT.md), in three stages, each run after the previous one finishes:
+E1 job lists (prereg.md), in three stages, each run after the previous one finishes:
 
   tune    equal tuning grid on S1: every learned method x 4 (lr, entropy) overlays, training
           seed 100 (used by no main run), then one evaluate_policy run per overlay on the

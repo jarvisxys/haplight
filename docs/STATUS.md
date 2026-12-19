@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-19 06:00 (E6 done, 0022; G02 done, 0023 open: E1 baseline list waits for the author)
+Last updated: 2026-12-19 (E6 done, 0022; G02 done, 0023 option A; E1 registered, tune stage waits for a free server)
 
 ## Where things stand
 - v3 plan approved: `docs/plan/HAPLight_v3_Research_Plan.pdf`.
@@ -562,8 +562,12 @@ Author: "go with the best decisions for the research paper". Decided:
 - **G02 done** (decision 0023; pulled to `D:\haplight-data\runs\server\G02`). Pass: MPLight,
   Com-MP. Fail on arterial4x4 only (stranded throughput): PressLight, CoLight, Advanced-MPLight
   (boundary hold: `total_queue` ignores the insertion backlog) and HAPLight-RL (capacity loss
-  inherited from HAP, as GreedyHAP). IPPO fails both maps (gridlocks inside grid4x4). Author
-  decision pending on how to treat the reward loophole; E1 not tagged. Server files still there
+  inherited from HAP, as GreedyHAP). IPPO fails both maps (near-uniform policy: 16 unshared
+  policies get 1/16 of the samples). **Author chose A:** MPLight and Com-MP enter E1; the rest are
+  dropped with gate results; HAPLight-RL's arterial result is a reported limit.
+- **E1 registered** (tag `prereg-E01`): tune stage = 12 S1 training runs (HAPLight-RL, MPLight,
+  Com-MP x 4 overlays) + 4 evaluations, `run_tune.sh 4` on the server when the account is free.
+  Then `make_jobs.py select <pulled tune>`, then `main` (49 training runs, 16 evaluations). Server files still there
   (cleanup only at the very end).
 
 ## Next steps (plan Sec. 15)

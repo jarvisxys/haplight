@@ -1,5 +1,5 @@
 """
-E1 analysis (prereg_DRAFT.md, decisions 0020 and 0021).
+E1 analysis (prereg.md, decisions 0020 and 0021).
 
 Input: the pulled E1 run root and its manifest.json (written by make_jobs.py main): per
 scenario, one evaluate_policy output per training seed (test seeds 2000-2029, eta 0 and
