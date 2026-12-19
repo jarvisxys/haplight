@@ -587,6 +587,11 @@ Author: "go with the best decisions for the research paper". Decided:
   E1's selection. Runs after E1's main training (uses its checkpoints): snapshot, then
   `run_all.sh`.
 
+- **E5A registered** (tag `prereg-E05A`): 3 seeds, 15 S2 training + 18 evaluations
+  (`run_all.sh`). **E9 registered** (tag `prereg-E09`): 10 zero-shot S3 jobs (`jobs.tsv`);
+  defaults kept (no joint trainer, eta 0.6 primary). Both run after E1's main training,
+  together with E8, when the account is free. Still to tag: E3 (after E1 checkpoints), E4.
+
 ## Next steps (plan Sec. 15)
 1. ~~Fix the stale first observation after `reset()` under libsumo~~ (done 2026-11-04).
 2. ~~Backend parity test and per-episode speed benchmark~~ (done 2026-11-04).
