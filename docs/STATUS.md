@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-19 01:40 (G02 running on the server; D08 done; E7 registered; E5A/E9 ready; E6 drafted)
+Last updated: 2026-12-19 05:40 (E6 done, decision 0022; G02 finished on the server, analysis next)
 
 ## Where things stand
 - v3 plan approved: `docs/plan/HAPLight_v3_Research_Plan.pdf`.
@@ -552,6 +552,13 @@ Author: "go with the best decisions for the research paper". Decided:
 - **E6 registered** (tag `prereg-E06`) and launched on the laptop (25 jobs from `jobs.tsv`,
   6 workers, output `D:\haplight-data\runs\E06`, about 7 h), then the UVH-26 composition
   check (`uvh26_composition.py`). Analysis: `analysis.py D:/haplight-data/runs`.
+- **E6 done** (decision 0022). 1,170 episodes, no deadlock. H5 trade-off supported: eps lower
+  under area, nu lower under HCM (CIs separate). Control (GreedyHAP, eta 0.6): area weights ~1 %
+  faster under the area estimator (equivalent on S1/S2, 'area better' on S3 with CI end -2.08 %);
+  count estimator 1-3 % faster than area under HCM in all cells; interaction positive everywhere
+  (HCM better under exact counts). UVH-26 frame proxy: eps 0.32-0.39 under HCM vs 0.05 simulated.
+  Config unchanged (prereg rule); paper consequences listed in 0022. analysis.py table no longer
+  lists FixedTime twice.
 
 ## Next steps (plan Sec. 15)
 1. ~~Fix the stale first observation after `reset()` under libsumo~~ (done 2026-11-04).

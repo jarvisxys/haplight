@@ -170,7 +170,7 @@ def part2(ep: pd.DataFrame, cfg: dict, rng: np.random.Generator) -> dict:
             inter.append({"scenario": sc, "eta": float(eta), "n_pairs": int(v.size),
                           "median": float(np.median(v)) if v.size else float("nan"), "ci_lo": float(lo), "ci_hi": float(hi)})
             rows_t = [("/".join(k) if isinstance(k, tuple) else k, g) for k, g in a.items()]
-            if sc in fixedtime:
+            if sc in fixedtime and "FixedTime" not in a:
                 rows_t.append(("FixedTime", fixedtime[sc]))
             for name, g in rows_t:
                 row = {"scenario": sc, "eta": float(eta), "arm": name, "n": len(g)}
