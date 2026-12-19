@@ -592,6 +592,15 @@ Author: "go with the best decisions for the research paper". Decided:
   defaults kept (no joint trainer, eta 0.6 primary). Both run after E1's main training,
   together with E8, when the account is free. Still to tag: E3 (after E1 checkpoints), E4.
 
+- **E1 main stage killed (2026-12-19, ~22:59 IST)** after 3 h 56 min. At 22:53 another user of
+  the shared user6 account connected through a remote IDE server (`antigravity-ide-server`;
+  invisible to `who`) and ~6 min later session `haplight_e01m` and all its jobs were gone.
+  Done (rc=0): 20 of 49 training runs (all 15 S1 + S1 unconstrained 0-2, S2 Com-MP seeds 0-1).
+  Interrupted mid-training with checkpoints: S2 HAPLight-RL seeds 0-3, MPLight 0-3, Com-MP 2
+  (resumable with `--resume`, as G02). Not started: rest of S2, all S3, the 16 evaluations.
+  Not restarted (author's rule). Future free checks must also treat any `*-ide-server`
+  process of the account as busy.
+
 ## Next steps (plan Sec. 15)
 1. ~~Fix the stale first observation after `reset()` under libsumo~~ (done 2026-11-04).
 2. ~~Backend parity test and per-episode speed benchmark~~ (done 2026-11-04).
