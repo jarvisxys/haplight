@@ -1,5 +1,5 @@
 """
-E5 ablations (prereg_DRAFT.md): job lists. Run after E1's tuning stage (needs
+E5 ablations (prereg.md): job lists. Run after E1's tuning stage (needs
 experiments/E01_main_comparison/selected.json); the training can run beside E1's main stage,
 the evaluations after it (they reuse E1's S2 HAPLight-RL runs as the full method and E1's
 unconstrained S2 runs as the "no action set" arm).

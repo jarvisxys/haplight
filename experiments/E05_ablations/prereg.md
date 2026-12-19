@@ -1,8 +1,8 @@
-# E5 ablations: pre-registration DRAFT
+# E5 ablations: pre-registration
 
-Status: **draft**, not tagged. Becomes `prereg.md` (tag `prereg-E05A`) after E1's tuning
-stage has written `experiments/E01_main_comparison/selected.json` and before any ablation
-run starts. Plan reference: E5 ("CAS / filter / none; (γ, C) grid; storage-aware off;
+Status: **registered 2026-12-19** (tag `prereg-E05A`), after E1's tuning stage wrote
+`experiments/E01_main_comparison/selected.json` (HAPLight-RL: learning rate 3 × 10⁻⁴,
+entropy 0.003) and before any ablation run. Plan reference: E5 ("CAS / filter / none; (γ, C) grid; storage-aware off;
 neighbours off; domain randomisation off; IPPO; reward forms; c_sw = 0"). The (γ, C) grid
 is done (decisions 0001, 0020); IPPO is an E1 column; reward forms were compared by the G01
 gate (decision 0009: every pressure form failed, `total_queue` kept), which the paper cites
@@ -67,14 +67,22 @@ training environment; the training-time GreedyHAP reference episodes keep η ~ U
 (a diagnostic only, not used in training). sa_off and csw0 change a config value read by
 code E1 already runs.
 
+## Run
+
+On the server, from a snapshot of the tagged commit, after E1's main training (the
+evaluations reuse E1's S2 runs):
+`CODE=<rev> bash scripts/server/run.sh e05a bash experiments/E05_ablations/run_all.sh <parallel>`
+(15 training runs, then 18 evaluations). Started only when the shared account is free.
+
 ## Compute
 
 15 S2 runs × about 4.7 h (E1 estimate at 42 iterations) ≈ 70 job-hours, plus 18
 evaluations × 60 episodes. Server, alongside or after E1.
 
-## Open items
+## Settled before commit
 
-1. Whether the ablations run at 3 or 2 seeds (follows the server time left after E1).
+1. Three training seeds (0–2), the plan's number. E1's S1 tuning runs took about 1.1 h each,
+   under the 1.6 h estimate, so the server time allows it.
 2. The filter variant uses the v2 filter's validated settings (`rl.filter`), which were
    calibrated before decision 0012's signal model; the variant is reported as "the v2 filter
    as configured", not re-tuned.

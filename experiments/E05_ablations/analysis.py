@@ -1,5 +1,5 @@
 """
-E5 ablation analysis (prereg_DRAFT.md).
+E5 ablation analysis (prereg.md).
 
 Input: a root holding E1's pulled S2 run folder (E01/...) and this experiment's (E05A/...),
 and manifest.json from make_jobs.py. Per variant v, eta in {0, 0.6} and metric in {att, aql},

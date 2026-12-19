@@ -1,0 +1,81 @@
+{
+  "test_seeds": [
+    2000,
+    2001,
+    2002,
+    2003,
+    2004,
+    2005,
+    2006,
+    2007,
+    2008,
+    2009,
+    2010,
+    2011,
+    2012,
+    2013,
+    2014,
+    2015,
+    2016,
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026,
+    2027,
+    2028,
+    2029
+  ],
+  "scenario": "s2",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "etas": [
+    "0.0",
+    "0.6"
+  ],
+  "full": {
+    "0": "E01/s2/seed0/evaluation.json",
+    "1": "E01/s2/seed1/evaluation.json",
+    "2": "E01/s2/seed2/evaluation.json"
+  },
+  "variants": {
+    "filter": {
+      "0": "E05A/filter/seed0/evaluation.json",
+      "1": "E05A/filter/seed1/evaluation.json",
+      "2": "E05A/filter/seed2/evaluation.json"
+    },
+    "sa_off": {
+      "0": "E05A/sa_off/seed0/evaluation.json",
+      "1": "E05A/sa_off/seed1/evaluation.json",
+      "2": "E05A/sa_off/seed2/evaluation.json"
+    },
+    "nbr_off": {
+      "0": "E05A/nbr_off/seed0/evaluation.json",
+      "1": "E05A/nbr_off/seed1/evaluation.json",
+      "2": "E05A/nbr_off/seed2/evaluation.json"
+    },
+    "dr_off": {
+      "0": "E05A/dr_off/seed0/evaluation.json",
+      "1": "E05A/dr_off/seed1/evaluation.json",
+      "2": "E05A/dr_off/seed2/evaluation.json"
+    },
+    "csw0": {
+      "0": "E05A/csw0/seed0/evaluation.json",
+      "1": "E05A/csw0/seed1/evaluation.json",
+      "2": "E05A/csw0/seed2/evaluation.json"
+    },
+    "none": {
+      "0": "E05A/none/seed0/evaluation.json",
+      "1": "E05A/none/seed1/evaluation.json",
+      "2": "E05A/none/seed2/evaluation.json"
+    }
+  }
+}
