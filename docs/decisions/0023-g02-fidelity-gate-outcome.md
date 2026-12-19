@@ -59,8 +59,19 @@ end. Each file has 2,484 vehicles on arterial4x4 and 1,520 on grid4x4.
      MaxPressure's 14 and completes 690 of 1,520 trips. That is a gridlock that the
      deadlock detector does not flag.
    - Its training return barely moves (−55 to −46 against about −28 for the others).
-   - This points to the port or its settings at our budget, not to the reward loophole.
-     Not yet diagnosed further.
+   - **Diagnosis (laptop, from the logs and the code):** IPPO barely learned. Its mean policy
+     entropy after 42 iterations is 1.72, close to the uniform value ln 8 = 2.08. MPLight on
+     the same map ends at 0.62.
+   - The cause is in the design, not a code fault. IPPO trains 16 independent policies
+     (`scripts/train_baseline.py main_ippo`), one per intersection, with no parameter
+     sharing. Each policy therefore gets 1/16 of the samples a shared policy gets: 8 episodes
+     of one intersection per iteration against 8 x 16.
+   - At the shared budget of 42 iterations each policy has seen the equivalent of under 3
+     shared iterations. Evaluated deterministically (argmax), such a near-uniform policy
+     fixes on arbitrary phases and jams the grid.
+   - A fix would need about 16 times the budget for IPPO alone, which breaks the equal-budget
+     rule (decision 0020). In the code IPPO is described as a parameter-sharing ablation, not
+     a literature baseline.
 3. **HAPLight-RL on arterial4x4: inherited from the HAP pressure term.**
    - It loses capacity inside the network (294 in network against 242), as GreedyHAP does
      (319, with 1,456 trips). It is not a boundary hold.
