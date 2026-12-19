@@ -29,6 +29,19 @@ nominal value.
 The equivalency factor perturbs the two-wheeler weight only (`Fleet.rho`). The plan names it
 as the most contested value in the literature.
 
+**Where the equivalency factor acts.** The production estimator is the area estimator:
+x̂ = occupied area / ā, with ā kept at its nominal calibration. It does not use ρ. So under
+this factor:
+- GreedyHAP, MaxPressure and FixedTime see identical inputs and must reproduce their nominal
+  episodes exactly (invariance check). GreedyHAP reads only x̂ and ŵ.
+- HAPLight-RL sees ρ through one observation feature, the count-weighted running-vehicle term
+  û (`env._build_obs`).
+- The weight-unit metrics (AQL in weight units) change by definition and are not compared.
+
+E6's weights contrast is the much larger version of this factor for the HAP pressure itself:
+two-wheeler weight 0.5 vs 0.228, −54 %, under each estimator (decision 0022). E8 therefore
+measures the policy's sensitivity, and E6 bounds the pressure's.
+
 ### Composition
 
 - **Realised vs config shares.** With composition dispersion 0.5 (H1's nominal), each OD
@@ -133,6 +146,15 @@ as the most contested value in the literature.
        Σ occ·tl_sum / Σ occ·n_trips.
    - ~~Overlays~~: `equiv_m20`, `equiv_p20`, `comp_2w42`, `comp_2w82`, `comp_uvh26`,
      `comp_uniform_s2`, `comp_uniform_s3`, `dt10`.
-   - `make_jobs.py` (net builds with the copy step, then the jobs), `analysis.py`, tests.
+   - ~~Jobs and analysis~~:
+     - `make_jobs.py`: `build OUT` makes the perturbed nets with the copy step and the
+       net.xml check; the default stage writes 6 training and 76 evaluation jobs
+       (3,720 episodes) from E1's `selected.json`.
+     - `run_all.sh`.
+     - `analysis.py`: the paired Δ with E1's hierarchical bootstrap, failures kept as ±∞,
+       verdicts, the invariance check, bus-occupancy PWD, failure counts and load.
+     - `tests/test_e08_analysis.py`: 6 tests.
+     - Laptop build check (2026-12-19): every perturbed net.xml equals the nominal one apart
+       from its header, and the realised mixes match the targets above.
 2. Smoke run on the laptop (one seed per condition) once the code exists.
 3. Tag before E1's test-seed results are opened.
