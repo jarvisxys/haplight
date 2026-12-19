@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-19 05:40 (E6 done, decision 0022; G02 finished on the server, analysis next)
+Last updated: 2026-12-19 06:00 (E6 done, 0022; G02 done, 0023 open: E1 baseline list waits for the author)
 
 ## Where things stand
 - v3 plan approved: `docs/plan/HAPLight_v3_Research_Plan.pdf`.
@@ -559,6 +559,12 @@ Author: "go with the best decisions for the research paper". Decided:
   (HCM better under exact counts). UVH-26 frame proxy: eps 0.32-0.39 under HCM vs 0.05 simulated.
   Config unchanged (prereg rule); paper consequences listed in 0022. analysis.py table no longer
   lists FixedTime twice.
+- **G02 done** (decision 0023; pulled to `D:\haplight-data\runs\server\G02`). Pass: MPLight,
+  Com-MP. Fail on arterial4x4 only (stranded throughput): PressLight, CoLight, Advanced-MPLight
+  (boundary hold: `total_queue` ignores the insertion backlog) and HAPLight-RL (capacity loss
+  inherited from HAP, as GreedyHAP). IPPO fails both maps (gridlocks inside grid4x4). Author
+  decision pending on how to treat the reward loophole; E1 not tagged. Server files still there
+  (cleanup only at the very end).
 
 ## Next steps (plan Sec. 15)
 1. ~~Fix the stale first observation after `reset()` under libsumo~~ (done 2026-11-04).
