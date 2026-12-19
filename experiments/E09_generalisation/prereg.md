@@ -1,8 +1,8 @@
-# E9 — Generalisation (H7): pre-registration DRAFT
+# E9 — Generalisation (H7): pre-registration
 
-Status: **draft**, not tagged. Becomes `prereg.md` (tag `prereg-E09`) before E1's S3 results
-are looked at (part A reuses E1's S3 episodes) and before E4's analysis (part B reuses E4's
-episodes). Plan reference: H7 ("a policy trained on S1+S2 transfers zero-shot to S3 (and S4)
+Status: **registered 2026-12-19** (tag `prereg-E09`), while E1's main stage was still
+training: before any E1 S3 result existed (part A reuses E1's S3 episodes) and before E4 was
+run (part B reuses E4's episodes). Plan reference: H7 ("a policy trained on S1+S2 transfers zero-shot to S3 (and S4)
 and retains its sign of advantage over greedy HAP"; paired; report the retained fraction of
 the in-domain gain), E9 ("zero-shot S3/S4, unseen demand profiles").
 
@@ -65,7 +65,12 @@ pipeline check; 10 jobs. Part B: none.
 in-domain gain), `e09_a_arms.csv` (ATT, AQL, deadlock and unserved counts per arm),
 `e09_b_tests.csv` (part B).
 
-## Open items
+## Settled before commit (delegated)
 
-1. The author may prefer a joint S1+S2 trainer (new code, about 5 extra S2-length runs).
-2. Part A at η = 0 as primary instead of 0.6 (0.6 follows E1, decision 0021).
+1. No joint S1+S2 trainer: the two sources are transferred separately (scope decisions above).
+2. η = 0.6 is primary in part A, as in E1 (decision 0021); η = 0 is reported beside.
+
+## Run
+
+On the server after E1's main training, from a snapshot of the tagged commit:
+`scripts/server/queue.sh experiments/E09_generalisation/jobs.tsv <parallel>` (10 jobs).

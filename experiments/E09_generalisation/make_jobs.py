@@ -1,5 +1,5 @@
 """
-E9 part A job list (prereg_DRAFT.md): zero-shot transfer of E1's S1- and S2-trained
+E9 part A job list (prereg.md): zero-shot transfer of E1's S1- and S2-trained
 HAPLight-RL (CAS) policies to S3. Evaluation only; run after E1's main training.
 
     uv run python experiments/E09_generalisation/make_jobs.py

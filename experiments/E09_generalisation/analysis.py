@@ -1,5 +1,5 @@
 """
-E9 analysis (prereg_DRAFT.md; H7, generalisation). Runs no episodes.
+E9 analysis (prereg.md; H7, generalisation). Runs no episodes.
 
 Input: a runs root holding E01/, E04/ and E09/ as pulled, and E9's manifest.json
 (make_jobs.py; paths in it are relative to the root).
