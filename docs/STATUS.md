@@ -577,6 +577,16 @@ Author: "go with the best decisions for the research paper". Decided:
   analysis and tests done; laptop smoke passed. Job list needs E1's selected.json; tag before E1
   results. Found: realised 2W share is 47.7 % (S2) / 51.3 % (S3), not the config's 62 % (0022 corrected).
 
+- **E1 tune done** (2026-12-19, 15:06-18:29 IST, all 16 jobs rc=0; pulled to
+  `D:\haplight-data\runs\server\E01\tune`). `selected.json` (median validation ATT, eta 0.6, s):
+  HAPLight-RL lr 3e-4 / ent 0.003 (291.1; range 291.1-295.6), MPLight lr 1e-4 / ent 0.01 (287.8;
+  287.8-296.7), Com-MP lr 3e-4 / ent 0.003 (290.9; 290.9-293.6). No failures. Main lists: 49
+  training + 16 evaluations (`run_main.sh 9`), snapshot `code/1ab146d`; a watcher starts
+  session `haplight_e01m` once the account is free on 2 checks 10 min apart.
+- **E8 registered** (tag `prereg-E08`, commit 2f07eff): 6 training + 76 evaluation jobs from
+  E1's selection. Runs after E1's main training (uses its checkpoints): snapshot, then
+  `run_all.sh`.
+
 ## Next steps (plan Sec. 15)
 1. ~~Fix the stale first observation after `reset()` under libsumo~~ (done 2026-11-04).
 2. ~~Backend parity test and per-episode speed benchmark~~ (done 2026-11-04).
