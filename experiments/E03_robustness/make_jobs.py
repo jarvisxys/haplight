@@ -1,5 +1,5 @@
 """
-E3 job list (prereg_DRAFT.md): evaluation only, on E1's checkpoints. Run after E1's main
+E3 job list (prereg.md): evaluation only, on E1's checkpoints. Run after E1's main
 training has finished and its manifest.json exists.
 
     uv run python experiments/E03_robustness/make_jobs.py [--learned-seeds 3]

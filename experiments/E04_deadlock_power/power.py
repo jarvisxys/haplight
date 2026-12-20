@@ -1,5 +1,5 @@
 """
-Sample size for E4 (prereg_DRAFT.md): power of the exact McNemar test on paired
+Sample size for E4 (prereg.md): power of the exact McNemar test on paired
 deadlock events, rate p1 (comparator) vs p2 (storage-aware), with within-pair
 correlation phi (phi coefficient of the two binary outcomes on the same seed).
 

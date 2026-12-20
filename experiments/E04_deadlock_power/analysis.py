@@ -1,5 +1,5 @@
 """
-E4 analysis (prereg_DRAFT.md; framing A, decision 0019; design 0021).
+E4 analysis (prereg.md; framing A, decision 0019; design 0021).
 
 Input: the pulled E4 root with one folder per scenario holding deadlock_pilot.py's
 episodes.csv. Optionally the E1 run root for the H6 cost side.

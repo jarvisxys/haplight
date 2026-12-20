@@ -1,5 +1,5 @@
 """
-E4 job list (prereg_DRAFT.md, decisions 0016, 0018, 0019, 0021). Run after E1's training:
+E4 job list (prereg.md, decisions 0016, 0018, 0019, 0021). Run after E1's training:
 the learned drivers load E1's checkpoints (CAS policy: training seeds 0-4; unconstrained:
 seeds 0-2). One scripts/deadlock_pilot.py run per scenario (checkpoints are per scenario):
 cells v/c 0.95, 1.05 and 1.05 + the 15-min surge (`demand.surge`; the config's surge

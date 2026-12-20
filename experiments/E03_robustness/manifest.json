@@ -1,0 +1,173 @@
+{
+  "test_seeds": [
+    3000,
+    3001,
+    3002,
+    3003,
+    3004,
+    3005,
+    3006,
+    3007,
+    3008,
+    3009,
+    3010,
+    3011,
+    3012,
+    3013,
+    3014,
+    3015,
+    3016,
+    3017,
+    3018,
+    3019
+  ],
+  "eta_grid": [
+    0.0,
+    0.2,
+    0.4,
+    0.6,
+    0.8,
+    1.0
+  ],
+  "classical": [
+    "MaxPressure",
+    "GreedyHAP",
+    "GreedyHAP-SA",
+    "CABP"
+  ],
+  "train_seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "learned_seeds": [
+    0,
+    1,
+    2
+  ],
+  "scenarios": {
+    "s2": {
+      "learned": [
+        "MPLight",
+        "Com-MP"
+      ],
+      "fixedtime": "s2/fixedtime.json",
+      "kernels": {
+        "synthetic": {
+          "etas": [
+            0.0,
+            0.2,
+            0.4,
+            0.6,
+            0.8,
+            1.0
+          ],
+          "classical": "s2/synthetic/classical.json",
+          "policy": {
+            "0": "s2/synthetic/seed0.json",
+            "1": "s2/synthetic/seed1.json",
+            "2": "s2/synthetic/seed2.json",
+            "3": "s2/synthetic/seed3.json",
+            "4": "s2/synthetic/seed4.json"
+          }
+        },
+        "rtdetr": {
+          "etas": [
+            0.2,
+            0.4,
+            0.6,
+            0.8,
+            1.0
+          ],
+          "classical": "s2/rtdetr/classical.json",
+          "policy": {
+            "0": "s2/rtdetr/seed0.json",
+            "1": "s2/rtdetr/seed1.json",
+            "2": "s2/rtdetr/seed2.json",
+            "3": "s2/rtdetr/seed3.json",
+            "4": "s2/rtdetr/seed4.json"
+          }
+        },
+        "yolo": {
+          "etas": [
+            0.2,
+            0.4,
+            0.6,
+            0.8,
+            1.0
+          ],
+          "classical": "s2/yolo/classical.json",
+          "policy": {
+            "0": "s2/yolo/seed0.json",
+            "1": "s2/yolo/seed1.json",
+            "2": "s2/yolo/seed2.json",
+            "3": "s2/yolo/seed3.json",
+            "4": "s2/yolo/seed4.json"
+          }
+        }
+      }
+    },
+    "s3": {
+      "learned": [
+        "MPLight"
+      ],
+      "fixedtime": "s3/fixedtime.json",
+      "kernels": {
+        "synthetic": {
+          "etas": [
+            0.0,
+            0.2,
+            0.4,
+            0.6,
+            0.8,
+            1.0
+          ],
+          "classical": "s3/synthetic/classical.json",
+          "policy": {
+            "0": "s3/synthetic/seed0.json",
+            "1": "s3/synthetic/seed1.json",
+            "2": "s3/synthetic/seed2.json",
+            "3": "s3/synthetic/seed3.json",
+            "4": "s3/synthetic/seed4.json"
+          }
+        },
+        "rtdetr": {
+          "etas": [
+            0.2,
+            0.4,
+            0.6,
+            0.8,
+            1.0
+          ],
+          "classical": "s3/rtdetr/classical.json",
+          "policy": {
+            "0": "s3/rtdetr/seed0.json",
+            "1": "s3/rtdetr/seed1.json",
+            "2": "s3/rtdetr/seed2.json",
+            "3": "s3/rtdetr/seed3.json",
+            "4": "s3/rtdetr/seed4.json"
+          }
+        },
+        "yolo": {
+          "etas": [
+            0.2,
+            0.4,
+            0.6,
+            0.8,
+            1.0
+          ],
+          "classical": "s3/yolo/classical.json",
+          "policy": {
+            "0": "s3/yolo/seed0.json",
+            "1": "s3/yolo/seed1.json",
+            "2": "s3/yolo/seed2.json",
+            "3": "s3/yolo/seed3.json",
+            "4": "s3/yolo/seed4.json"
+          }
+        }
+      }
+    }
+  }
+}

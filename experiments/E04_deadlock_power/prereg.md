@@ -1,9 +1,9 @@
-# E4 — deadlock power study (pre-registration DRAFT)
+# E4 — deadlock power study (pre-registration)
 
-Status: **draft**. Cells and sample size are set from the pilot (`pilot.md`, diagnostic D05)
-by the rules fixed there, through a decision record; then this becomes `prereg.md`, tagged
-`prereg-E04` before launch. Plan: H6 (storage-aware pressure cuts the deadlock rate vs MP and
-HAP at ≤ MPE nominal cost) and the stress half of H4 (CAS lowers deadlock under stress).
+Status: **registered 2026-12-20** (tag `prereg-E04`), cells and n fixed by the pilots and
+decisions 0016, 0018, 0019 and 0021, before E1's training had finished and before any E4
+episode. Plan: H6 (storage-aware pressure cuts the deadlock rate vs MP and HAP at ≤ MPE
+nominal cost) and the stress half of H4 (CAS lowers deadlock under stress).
 
 **After D05/D06 (decisions 0016, 0018, 0019).** No method deadlocked in 810 pilot episodes,
 and no pilot rule added a cell. The author chose the framing (0019): the safety claim rests
@@ -34,7 +34,7 @@ and n is set by the Wilson bound instead: n = 100, decision 0021.) Script:
 `experiments/E04_deadlock_power/power.py --pilot <D05 episodes.csv>` (tests
 `tests/test_e04_power.py`).
 
-## Design (proposed)
+## Design
 
 - Scenarios S1, S2, S3, protected nets, eta 0.6 (0021 item 8).
 - Cells: v/c 0.95, 1.05 and the surge cell v/c 1.05 + the 15-min surge (`vc1.05+surge`;
@@ -60,7 +60,7 @@ and n is set by the Wilson bound instead: n = 100, decision 0021.) Script:
   ATT/AQL for the cost side, the storage barrier's activation rate, and the spillback share
   (`HAPLightEnv(measure_spillback=True)`, decision 0019).
 
-## Tests (proposed)
+## Tests
 
 - H6, per cell: GreedyHAP-SA vs MaxPressure and vs GreedyHAP, one-sided exact McNemar on
   paired deadlock events; Holm across all H6 comparisons of the study; Wilson 95 % CIs for
@@ -75,12 +75,12 @@ and n is set by the Wilson bound instead: n = 100, decision 0021.) Script:
   unconstrained policy if it joins, the paired mean difference with a 95 % bootstrap
   interval. No hypothesis test.
 
-## Open items
+## Closed before commit
 
 1. ~~n~~: 100 episodes per cell and method (0021 item 7; Wilson 3.7 % per cell, 0.43 %
    pooled over 9 cells). ~~Cells~~: plan cells only (0016, 0018).
 2. ~~eta~~: 0.6 only (0021 item 8).
 3. ~~7th method~~: the unconstrained policy joins (0021 item 6).
-4. theta: kept at `hap.storage_aware_theta` unless the pilot's activation rates call for a
-   change, which then goes through a decision record before the tag.
+4. ~~theta~~: stays 0.15 (`hap.storage_aware_theta`); the pilots' activation rates gave no
+   basis for another value (decisions 0016, 0018).
 5. ~~Spillback test~~: descriptive only (0019, confirmed in 0021 item 9).

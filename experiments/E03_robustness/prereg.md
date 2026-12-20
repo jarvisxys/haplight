@@ -1,8 +1,8 @@
-# E3 — Sensing robustness (H3): pre-registration DRAFT
+# E3 — Sensing robustness (H3): pre-registration
 
-Status: **draft**, not tagged. Becomes `prereg.md` (tag `prereg-E03`) after E1's checkpoints
-exist, the UVH-26 kernel decision record is written, and the open items below are closed.
-Plan reference: H3, E3, C5. Fixed-time control is a co-primary reference in every table
+Status: **registered 2026-12-20** (tag `prereg-E03`): E1's job layout and `manifest.json` exist,
+the UVH-26 kernel decisions are written (0017, 0019) and the open items below are closed. No
+E1 result had been seen (E1's main stage was still training). Plan reference: H3, E3, C5. Fixed-time control is a co-primary reference in every table
 (author, 2026-12-15).
 
 ## Hypothesis
@@ -96,11 +96,13 @@ synthetic kernel; the measured kernels start at 0.2. Per scenario 16 conditions 
 episodes without learned baselines, ≈ 9,600 with two; server. Analysis:
 `analysis.py <root> --metric att` (primary) and `--metric att_ins` (sensitivity).
 
-## Open items
+## Closed before commit
 
 1. ~~Metric for deadlocked episodes~~: D08 pilot, outcome A (above).
-2. Which G02-passed learned baselines enter (follows G02's outcome).
-3. Training seeds 5 vs 3 for HAPLight-RL (follows E1); learned baselines use E1 seeds 0–2.
+2. ~~Learned baselines~~: MPLight and Com-MP (decision 0023), on E1 training seeds 0–2,
+   on the scenarios E1 trained them on: MPLight on S2 and S3, Com-MP on S2 only.
+3. ~~Training seeds~~: HAPLight-RL uses all 5 E1 training seeds; learned baselines use
+   seeds 0–2. `make_jobs.py` wrote 38 jobs (2026-12-20).
 4. ~~Kernel values and any row fallback~~: decision 0017 (RT-DETRv2-X, no fallback; values
    in `sensing.empirical`, copied by script).
 5. ~~The measured detector is mild~~: decided by the author (0019): (a) keep the RT-DETR arm

@@ -1,5 +1,5 @@
 """
-E3 analysis (prereg_DRAFT.md; H3, sensing robustness).
+E3 analysis (prereg.md; H3, sensing robustness).
 
 Input: the pulled E3 run root and manifest.json (written by make_jobs.py). Per scenario and
 sensing kernel: one evaluate_policy output for the classical methods, one per E1 training
