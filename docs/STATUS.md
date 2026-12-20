@@ -609,6 +609,11 @@ Author: "go with the best decisions for the research paper". Decided:
   not checkpointed), as in G02; a train_log row may repeat if a kill fell between the row and
   the checkpoint, so curves keep the last row per iteration.
 
+- **E1 resumed 2026-12-20 16:55 IST** (session `haplight_e01m2`). **At 20:36 IST the server
+  refused our SSH key** (publickey offered, rejected; password not set up): the key appears to
+  have been removed from user6's `authorized_keys`. Progress since 16:55 unknown; the author
+  must restore the key (WSL `~/.ssh/id_ed25519.pub`) before anything can be checked or pulled.
+
 ## Next steps (plan Sec. 15)
 1. ~~Fix the stale first observation after `reset()` under libsumo~~ (done 2026-11-04).
 2. ~~Backend parity test and per-episode speed benchmark~~ (done 2026-11-04).
