@@ -614,6 +614,14 @@ Author: "go with the best decisions for the research paper". Decided:
   have been removed from user6's `authorized_keys`. Progress since 16:55 unknown; the author
   must restore the key (WSL `~/.ssh/id_ed25519.pub`) before anything can be checked or pulled.
 
+- **E3, E4 registered** (tags `prereg-E03`, `prereg-E04`, 2026-12-20). E3: 38 jobs (learned:
+  MPLight S2+S3, Com-MP S2; seeds 0-2; HAPLight-RL 5 seeds). E4: theta stays 0.15; 3 jobs x
+  2,100 episodes. **Every experiment is now registered.**
+- **`experiments/run_post_e1.sh`**: one server session for all work after E1 (E8 net build;
+  training E5A + E8; then, only if all 49 E1 training runs are done, evaluations E4, E3, E8,
+  E5A, E9, longest first). Before launch, check that no `runs/<name>.done` from an earlier
+  run shares a name with these jobs (queue.sh would skip it).
+
 ## Next steps (plan Sec. 15)
 1. ~~Fix the stale first observation after `reset()` under libsumo~~ (done 2026-11-04).
 2. ~~Backend parity test and per-episode speed benchmark~~ (done 2026-11-04).
