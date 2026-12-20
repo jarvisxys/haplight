@@ -601,6 +601,14 @@ Author: "go with the best decisions for the research paper". Decided:
   Not restarted (author's rule). Future free checks must also treat any `*-ide-server`
   process of the account as busy.
 
+- **E1 main stage resume (author: "yes, resume when the server is free", 2026-12-20):** snapshot
+  `code/3d10ddc`, `run_main_resume.sh 9` (`scripts/server/resume_list.sh`: done jobs skipped,
+  interrupted ones get `--resume <checkpoint>`, earlier logs kept as `NAME.log.partN`), session
+  `haplight_e01m2`, started by a watcher after 2 free checks 10 min apart (free check now also
+  counts IDE servers). Resumed runs are not bit-identical to uninterrupted ones (sampling RNG
+  not checkpointed), as in G02; a train_log row may repeat if a kill fell between the row and
+  the checkpoint, so curves keep the last row per iteration.
+
 ## Next steps (plan Sec. 15)
 1. ~~Fix the stale first observation after `reset()` under libsumo~~ (done 2026-11-04).
 2. ~~Backend parity test and per-episode speed benchmark~~ (done 2026-11-04).
