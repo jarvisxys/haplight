@@ -622,6 +622,15 @@ Author: "go with the best decisions for the research paper". Decided:
   E5A, E9, longest first). Before launch, check that no `runs/<name>.done` from an earlier
   run shares a name with these jobs (queue.sh would skip it).
 
+- **Paper tables (`scripts/report.py`, plan: no hand-typed numbers):** reads each experiment's
+  analysis CSVs and writes booktabs fragments to `results/paper_tables/` (E1 main per scenario
+  at eta 0.6 and 0 + hypotheses, E3 slopes, E4 pooled/cells, E5A, E6 budget/control, E7, E8,
+  E9, G02 gate); tables with missing inputs are skipped. Built now: e6_budget, e6_control,
+  g02_gate. E1 analysis gains `e01_levels.csv` (median/IQR per method; the prereg's main-table
+  levels). E3 analysis now writes `e03_<table>_<metric>.csv` (att and att_ins no longer
+  overwrite each other). 0022 addendum: per-seed totals overlap (HCM 0.096 vs area 0.108), so
+  no lower-total claim; H5 verdict unchanged.
+
 ## Next steps (plan Sec. 15)
 1. ~~Fix the stale first observation after `reset()` under libsumo~~ (done 2026-11-04).
 2. ~~Backend parity test and per-episode speed benchmark~~ (done 2026-11-04).

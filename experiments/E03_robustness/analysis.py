@@ -231,7 +231,7 @@ def main() -> int:
     out = args.out or args.root / "analysis"
     out.mkdir(parents=True, exist_ok=True)
     for k, df in res.items():
-        df.to_csv(out / f"e03_{k}.csv", index=False)
+        df.to_csv(out / f"e03_{k}_{args.metric}.csv", index=False)   # att and att_ins side by side
     with pd.option_context("display.width", 200, "display.max_columns", 20):
         print(res["slopes"].to_string(index=False))
         print(res["tests"].to_string(index=False))
