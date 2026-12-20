@@ -78,3 +78,12 @@ def test_budget_flag(tmp_path):
         pd.DataFrame({"iteration": it, "mean_return": y}).to_csv(d / "train_log.csv", index=False)
     df = e01.budget_check(tmp_path, "s1", {"HAPLight-RL": [f"r{i}/*/train_log.csv" for i in range(3)]})
     assert bool(df.loc[0, "possibly_undertrained"]) and df.loc[0, "n_runs"] == 3
+
+
+def test_levels_pool_files():
+    seeds = [0, 1, 2]
+    evals = {"0": _eval(seeds, _ctrl([100, 102, 104]), {}), "1": _eval(seeds, _ctrl([106, 108, 110]), {})}
+    df = e01.levels(evals, "s1").set_index("method")
+    assert df.loc["HAPLight-RL", "n"] == 6 and df.loc["HAPLight-RL", "att_median"] == 105.0
+    assert math.isclose(df.loc["HAPLight-RL", "aql_median"], 10.5)
+    assert "att_ins_median" not in df.columns            # absent keys are skipped

@@ -21,6 +21,12 @@ The intervals separate on both quantities: ε is lower under area weights and ν
 HCM weights. **H5's trade-off is supported** under the prereg's criterion. The pooled totals
 reproduce E0 exactly (0.085 vs 0.108).
 
+*Addendum (2026-12-20, from `scripts/report.py`).* The table mixes seed means (ε, ν) with the
+pooled total. The per-seed total is HCM 0.096 (0.079-0.112) vs area 0.108 (0.096-0.121): the
+intervals overlap, so the paper does not claim a lower total under HCM. H5's verdict rests
+on ε and ν separately, as the prereg defines it, and is unchanged. The paper table
+(`e6_budget`) shows each quantity as pooled (seed mean [CI]).
+
 ## Part 2: control (GreedyHAP, primary η = 0.6)
 
 Relative ATT difference, positive = first arm faster; median with BCa 95 % interval, Holm over

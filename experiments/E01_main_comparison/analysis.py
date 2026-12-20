@@ -19,7 +19,8 @@ Per (scenario, eta, metric in {att, aql}), HAPLight-RL against every other colum
 Also: deadlock / unserved / stranded counts with Wilson CIs and exact McNemar on paired
 deadlock events (descriptive), the training-budget check (Theil-Sen slope of mean_return
 over the last 10 iterations per run; flag when the median run's CI is above zero), and the
-report-only S3 min-green-20 table.
+report-only S3 min-green-20 table, and the descriptive levels (median and quartiles per method)
+for the main table (e01_levels.csv).
 
   uv run python experiments/E01_main_comparison/analysis.py <run root> [--out <dir>]
 """
@@ -207,6 +208,28 @@ def safety(evals: dict, scenario: str) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+LEVEL_KEYS = ("att", "aql", "aql_veh", "att_ins", "tp", "awt", "pwd")
+
+
+def levels(evals: dict, scenario: str) -> pd.DataFrame:
+    """Descriptive levels for the main table (prereg, Reporting): per (eta, method), the median
+    and quartiles of each metric over every episode of every evaluation file. No test."""
+    ev0 = next(iter(evals.values()))
+    rows = []
+    for eta in ev0["raw"]:
+        for name in ev0["raw"][eta]:
+            row = {"scenario": scenario, "eta": float(eta), "method": name}
+            for key in LEVEL_KEYS:
+                if key not in ev0["raw"][eta][name]:
+                    continue
+                v = np.concatenate([np.asarray(ev["raw"][eta][name][key], float) for ev in evals.values()])
+                row["n"] = int(v.size)
+                row[f"{key}_median"] = float(np.median(v))
+                row[f"{key}_q25"], row[f"{key}_q75"] = (float(q) for q in np.percentile(v, [25, 75]))
+            rows.append(row)
+    return pd.DataFrame(rows)
+
+
 def budget_check(root: Path, scenario: str, logs: dict) -> pd.DataFrame:
     rows = []
     for method, globs in logs.items():
@@ -250,7 +273,7 @@ def main(root: Path, out: Path) -> int:
     man = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
     rng = np.random.default_rng(20261217)
     out.mkdir(parents=True, exist_ok=True)
-    T, S, B, s3_evals = [], [], [], None
+    T, S, B, L, s3_evals = [], [], [], [], None
     for sc, spec in man["scenarios"].items():
         evals = {}
         for seed, rel in spec["evaluations"].items():
@@ -262,11 +285,13 @@ def main(root: Path, out: Path) -> int:
             s3_evals = evals
         T.append(tests(evals, sc, cfg, rng))
         S.append(safety(evals, sc))
+        L.append(levels(evals, sc))
         B.append(budget_check(root, sc, spec["train_logs"]))
     tests_df, safety_df, budget_df = pd.concat(T), pd.concat(S), pd.concat(B)
     tests_df.to_csv(out / "e01_tests.csv", index=False)
     safety_df.to_csv(out / "e01_safety.csv", index=False)
     budget_df.to_csv(out / "e01_budget.csv", index=False)
+    pd.concat(L).to_csv(out / "e01_levels.csv", index=False)
     if man.get("s3_mingreen20") and s3_evals:
         mg = mingreen_table(root, man["s3_mingreen20"], s3_evals)
         mg.to_csv(out / "e01_s3_mingreen20.csv", index=False)
